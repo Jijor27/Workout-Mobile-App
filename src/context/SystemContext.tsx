@@ -20,6 +20,7 @@ import {
   getXpForNextLevel,
   RANK_META,
 } from '../data/questEngine';
+import { ExerciseMediaMeta } from '../data/exerciseMedia';
 import {
   ActiveDungeon,
   DailyQuestTask,
@@ -170,6 +171,7 @@ interface SystemContextValue {
   ) => void;
   finishDungeon: () => DungeonRewardSummary | null;
   retreatDungeon: () => void;
+  addExerciseToActiveDungeon: (meta: ExerciseMediaMeta) => void;
   incrementDailyTask: (taskId: DailyQuestTask['id'], overrideValue?: number) => void;
   claimDailyQuestReward: () => void;
   togglePenaltyZonePreview: () => void;
@@ -501,6 +503,47 @@ export function SystemProvider({ children }: { children: ReactNode }) {
     }));
   }, []);
 
+  const addExerciseToActiveDungeon = useCallback((meta: ExerciseMediaMeta) => {
+    feedbackEngine.playSystemVerify();
+    setState((prev) => {
+      if (!prev.activeDungeon) return prev;
+      const newId = `edb-${meta.exerciseId}-${Date.now()}`;
+      const rir = prev.calibration.interest === 'hypertrophy' ? '1-2' : '2';
+      const rpe = prev.calibration.interest === 'hypertrophy' ? '8-9' : '8';
+      const newExercise = {
+        id: newId,
+        name: meta.sourceName,
+        equipmentLabel: 'EXERCISEDB',
+        primaryMuscles: ['Chest' as const],
+        repRange: '10-12',
+        targetRir: rir,
+        targetRpe: rpe,
+        restSeconds: 75,
+        progressionRule: 'Add 1 rep or load increment once 12 reps completed @ RIR 1-2.',
+        formCue: meta.instructions[0] ?? 'Control eccentric tempo and brace core.',
+        customMedia: meta,
+        sets: Array.from({ length: 3 }, (_, idx) => ({
+          setNumber: idx + 1,
+          targetReps: 12,
+          completedReps: 12,
+          loadLabel: 'BW',
+          loadKg: 0,
+          targetRir: rir,
+          completed: false,
+        })),
+      };
+
+      return {
+        ...prev,
+        activeDungeon: {
+          ...prev.activeDungeon,
+          exercises: [...prev.activeDungeon.exercises, newExercise],
+          xpReward: prev.activeDungeon.xpReward + 35,
+        },
+      };
+    });
+  }, []);
+
   const incrementDailyTask = useCallback(
     (taskId: DailyQuestTask['id'], overrideValue?: number) => {
       feedbackEngine.playSetHit();
@@ -632,6 +675,7 @@ export function SystemProvider({ children }: { children: ReactNode }) {
     updateDungeonSetValues,
     finishDungeon,
     retreatDungeon,
+    addExerciseToActiveDungeon,
     incrementDailyTask,
     claimDailyQuestReward,
     togglePenaltyZonePreview,

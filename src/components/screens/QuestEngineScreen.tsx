@@ -4,15 +4,20 @@ import {
   Activity,
   ChevronRight,
   Clock,
+  Database,
   Dumbbell,
   Flame,
+  Play,
   SlidersHorizontal,
   Swords,
   Target,
 } from 'lucide-react';
 import { useSystem } from '../../context/SystemContext';
+import { ExerciseMediaMeta, getExerciseMedia } from '../../data/exerciseMedia';
 import { MuscleGroup } from '../../types/system';
 import { feedbackEngine } from '../../utils/feedback';
+import { ExerciseArchiveModal } from '../ExerciseArchiveModal';
+import { ExerciseDemoModal } from '../ExerciseDemoModal';
 import {
   HudFrame,
   SystemBracketButton,
@@ -33,6 +38,11 @@ export function QuestEngineScreen() {
   const { state, generateAndOpenQuest, startDungeonDay, setActiveScreen } = useSystem();
   const plan = state.questPlan;
   const [selectedDayNum, setSelectedDayNum] = useState<number>(1);
+  const [demoModal, setDemoModal] = useState<{
+    name: string;
+    media: ExerciseMediaMeta;
+  } | null>(null);
+  const [archiveOpen, setArchiveOpen] = useState(false);
 
   useEffect(() => {
     if (plan && !plan.days.some((d) => d.dayNumber === selectedDayNum)) {
@@ -82,14 +92,27 @@ export function QuestEngineScreen() {
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => setActiveScreen('calibration')}
-            className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 text-[10px] font-mono border border-[#00F0FF]/45 bg-[#05070D]/80 text-[#00F0FF] hover:bg-[#00F0FF]/15 rounded-[2px] transition-colors"
-          >
-            <SlidersHorizontal className="w-3 h-3" />
-            EDIT
-          </button>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                feedbackEngine.playClick();
+                setArchiveOpen(true);
+              }}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[10px] font-mono border border-[#8A2BE2]/60 bg-[#191033] text-[#E9D5FF] hover:border-[#8A2BE2] rounded-[2px] transition-colors"
+            >
+              <Database className="w-3 h-3" />
+              ARCHIVE
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveScreen('calibration')}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[10px] font-mono border border-[#00F0FF]/45 bg-[#05070D]/80 text-[#00F0FF] hover:bg-[#00F0FF]/15 rounded-[2px] transition-colors"
+            >
+              <SlidersHorizontal className="w-3 h-3" />
+              EDIT
+            </button>
+          </div>
         </div>
 
         {/* Scientific Summary Pill */}
@@ -211,53 +234,94 @@ export function QuestEngineScreen() {
           </div>
 
           <div className="space-y-3 mb-5">
-            {activeDay.exercises.map((ex, index) => (
-              <div
-                key={ex.id}
-                className="bg-[#05070D]/80 border border-[#223456] hover:border-[#00F0FF]/45 rounded-[3px] p-3.5 transition-colors"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="font-mono text-[11px] font-bold text-[#00F0FF]">
-                        0{index + 1}
-                      </span>
-                      <h3 className="font-display text-sm font-bold text-white">
-                        {ex.name}
-                      </h3>
+            {activeDay.exercises.map((ex, index) => {
+              const media = getExerciseMedia(ex.id);
+              return (
+                <div
+                  key={ex.id}
+                  className="bg-[#05070D]/80 border border-[#223456] hover:border-[#00F0FF]/45 rounded-[3px] p-3.5 transition-colors"
+                >
+                  <div className="flex items-start justify-between gap-2.5">
+                    <div className="flex items-start gap-2.5 min-w-0">
+                      {media && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            feedbackEngine.playSelect();
+                            setDemoModal({ name: ex.name, media });
+                          }}
+                          title="Watch exercise demonstration video"
+                          className="relative w-14 h-14 rounded-[3px] overflow-hidden border border-[#00F0FF]/45 bg-[#0B0E1B] shrink-0 group"
+                        >
+                          <img
+                            src={media.imageUrl}
+                            alt={ex.name}
+                            loading="lazy"
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                          />
+                          <span className="absolute inset-0 bg-[#05070D]/35 flex items-center justify-center">
+                            <span className="w-6 h-6 rounded-full bg-[#05070D]/85 border border-[#00F0FF] flex items-center justify-center shadow-[0_0_8px_rgba(0,240,255,0.65)]">
+                              <Play className="w-3 h-3 text-[#00F0FF] ml-0.5" />
+                            </span>
+                          </span>
+                        </button>
+                      )}
+
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="font-mono text-[11px] font-bold text-[#00F0FF]">
+                            0{index + 1}
+                          </span>
+                          <h3 className="font-display text-sm font-bold text-white">
+                            {ex.name}
+                          </h3>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+                          <span className="px-1.5 py-0.5 text-[10px] font-mono border border-[#00F0FF]/35 bg-[#0F1326] text-[#00F0FF] rounded-[2px]">
+                            {ex.equipmentLabel}
+                          </span>
+                          <span className="px-1.5 py-0.5 text-[10px] font-mono border border-[#8A2BE2]/45 bg-[#191033] text-[#D8B4FE] rounded-[2px]">
+                            {ex.primaryMuscles.join(' / ')}
+                          </span>
+                        </div>
+                      </div>
                     </div>
-                    <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
-                      <span className="px-1.5 py-0.5 text-[10px] font-mono border border-[#00F0FF]/35 bg-[#0F1326] text-[#00F0FF] rounded-[2px]">
-                        {ex.equipmentLabel}
-                      </span>
-                      <span className="px-1.5 py-0.5 text-[10px] font-mono border border-[#8A2BE2]/45 bg-[#191033] text-[#D8B4FE] rounded-[2px]">
-                        {ex.primaryMuscles.join(' / ')}
-                      </span>
+
+                    <div className="text-right font-mono shrink-0">
+                      <div className="text-sm font-extrabold text-white">
+                        {ex.sets} × {ex.repRange}
+                      </div>
+                      <div className="text-[10px] text-[#00F0FF]">
+                        RIR {ex.targetRir} • {ex.restSeconds}s REST
+                      </div>
+                      {media && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            feedbackEngine.playSelect();
+                            setDemoModal({ name: ex.name, media });
+                          }}
+                          className="mt-1 inline-flex items-center gap-1 px-1.5 py-0.5 text-[9px] font-mono border border-[#00F0FF]/45 bg-[#00F0FF]/10 text-[#00F0FF] rounded-[2px]"
+                        >
+                          <Play className="w-2.5 h-2.5" /> VIDEO
+                        </button>
+                      )}
                     </div>
                   </div>
 
-                  <div className="text-right font-mono shrink-0">
-                    <div className="text-sm font-extrabold text-white">
-                      {ex.sets} × {ex.repRange}
-                    </div>
-                    <div className="text-[10px] text-[#00F0FF]">
-                      RIR {ex.targetRir} • {ex.restSeconds}s REST
-                    </div>
+                  <div className="mt-2.5 pt-2 border-t border-[#223456]/70 space-y-1 text-xs">
+                    <p className="text-slate-300 flex items-start gap-1.5">
+                      <Activity className="w-3.5 h-3.5 text-[#00F0FF] shrink-0 mt-0.5" />
+                      <span>{ex.formCue}</span>
+                    </p>
+                    <p className="text-[#C084FC] font-mono text-[11px] flex items-start gap-1.5">
+                      <Dumbbell className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                      <span>Overload: {ex.progressionRule}</span>
+                    </p>
                   </div>
                 </div>
-
-                <div className="mt-2.5 pt-2 border-t border-[#223456]/70 space-y-1 text-xs">
-                  <p className="text-slate-300 flex items-start gap-1.5">
-                    <Activity className="w-3.5 h-3.5 text-[#00F0FF] shrink-0 mt-0.5" />
-                    <span>{ex.formCue}</span>
-                  </p>
-                  <p className="text-[#C084FC] font-mono text-[11px] flex items-start gap-1.5">
-                    <Dumbbell className="w-3.5 h-3.5 shrink-0 mt-0.5" />
-                    <span>Overload: {ex.progressionRule}</span>
-                  </p>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
 
           <SystemBracketButton
@@ -270,6 +334,19 @@ export function QuestEngineScreen() {
           </SystemBracketButton>
         </HudFrame>
       )}
+
+      {demoModal && (
+        <ExerciseDemoModal
+          exerciseName={demoModal.name}
+          media={demoModal.media}
+          onClose={() => setDemoModal(null)}
+        />
+      )}
+
+      <ExerciseArchiveModal
+        isOpen={archiveOpen}
+        onClose={() => setArchiveOpen(false)}
+      />
     </motion.div>
   );
 }

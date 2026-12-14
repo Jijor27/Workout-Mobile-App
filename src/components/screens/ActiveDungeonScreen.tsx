@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   CheckSquare,
+  Database,
   Flame,
   Minus,
   Pause,
@@ -16,7 +17,10 @@ import {
   X,
 } from 'lucide-react';
 import { useSystem } from '../../context/SystemContext';
+import { ExerciseMediaMeta, getExerciseMedia } from '../../data/exerciseMedia';
 import { feedbackEngine } from '../../utils/feedback';
+import { ExerciseArchiveModal } from '../ExerciseArchiveModal';
+import { ExerciseDemoModal } from '../ExerciseDemoModal';
 import {
   HudFrame,
   SystemBracketButton,
@@ -31,6 +35,7 @@ export function ActiveDungeonScreen() {
     updateDungeonSetValues,
     finishDungeon,
     retreatDungeon,
+    addExerciseToActiveDungeon,
     setActiveScreen,
   } = useSystem();
 
@@ -40,6 +45,11 @@ export function ActiveDungeonScreen() {
   const [restTotalSeconds, setRestTotalSeconds] = useState<number>(75);
   const [restRunning, setRestRunning] = useState<boolean>(false);
   const [restCompleteFlash, setRestCompleteFlash] = useState<boolean>(false);
+  const [demoModal, setDemoModal] = useState<{
+    name: string;
+    media: ExerciseMediaMeta;
+  } | null>(null);
+  const [archiveOpen, setArchiveOpen] = useState(false);
 
   // Keep Android / mobile screen awake during active dungeon sessions
   useEffect(() => {
@@ -317,6 +327,7 @@ export function ActiveDungeonScreen() {
         {dungeon.exercises.map((exercise, exIdx) => {
           const exDone = exercise.sets.filter((s) => s.completed).length;
           const allExDone = exDone === exercise.sets.length;
+          const media = exercise.customMedia ?? getExerciseMedia(exercise.id);
 
           return (
             <HudFrame
@@ -324,31 +335,55 @@ export function ActiveDungeonScreen() {
               variant={allExDone ? 'violet' : 'cyan'}
               className="p-4"
             >
-              <div className="flex items-start justify-between gap-2 border-b border-[#00F0FF]/20 pb-2.5 mb-3">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-[11px] text-[#00F0FF] font-bold">
-                      0{exIdx + 1}
-                    </span>
-                    <h2 className="font-display text-sm sm:text-base font-bold text-white truncate">
-                      {exercise.name}
-                    </h2>
-                  </div>
+              <div className="flex items-start justify-between gap-2.5 border-b border-[#00F0FF]/20 pb-2.5 mb-3">
+                <div className="flex items-start gap-2.5 min-w-0">
+                  {media && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        feedbackEngine.playSelect();
+                        setDemoModal({ name: exercise.name, media });
+                      }}
+                      title="Watch form demonstration video"
+                      className="relative w-12 h-12 rounded-[3px] overflow-hidden border border-[#00F0FF]/45 bg-[#0B0E1B] shrink-0"
+                    >
+                      <img
+                        src={media.imageUrl}
+                        alt={exercise.name}
+                        loading="lazy"
+                        className="w-full h-full object-cover"
+                      />
+                      <span className="absolute inset-0 bg-[#05070D]/30 flex items-center justify-center">
+                        <Play className="w-3.5 h-3.5 text-[#00F0FF] drop-shadow-[0_0_6px_#00F0FF]" />
+                      </span>
+                    </button>
+                  )}
 
-                  <div className="flex flex-wrap items-center gap-1.5 mt-1">
-                    <span className="px-1.5 py-0.5 text-[10px] font-mono border border-[#00F0FF]/35 bg-[#05070D] text-[#00F0FF] rounded-[2px]">
-                      {exercise.equipmentLabel}
-                    </span>
-                    <span className="px-1.5 py-0.5 text-[10px] font-mono border border-[#8A2BE2]/45 bg-[#191033] text-[#D8B4FE] rounded-[2px]">
-                      RPE {exercise.targetRpe} • RIR {exercise.targetRir}
-                    </span>
-                    <span className="text-[10px] font-mono text-slate-400">
-                      TARGET {exercise.repRange}
-                    </span>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono text-[11px] text-[#00F0FF] font-bold">
+                        0{exIdx + 1}
+                      </span>
+                      <h2 className="font-display text-sm sm:text-base font-bold text-white truncate">
+                        {exercise.name}
+                      </h2>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                      <span className="px-1.5 py-0.5 text-[10px] font-mono border border-[#00F0FF]/35 bg-[#05070D] text-[#00F0FF] rounded-[2px]">
+                        {exercise.equipmentLabel}
+                      </span>
+                      <span className="px-1.5 py-0.5 text-[10px] font-mono border border-[#8A2BE2]/45 bg-[#191033] text-[#D8B4FE] rounded-[2px]">
+                        RPE {exercise.targetRpe} • RIR {exercise.targetRir}
+                      </span>
+                      <span className="text-[10px] font-mono text-slate-400">
+                        TARGET {exercise.repRange}
+                      </span>
+                    </div>
                   </div>
                 </div>
 
-                <div className="text-right shrink-0">
+                <div className="text-right shrink-0 flex flex-col items-end gap-1">
                   <span
                     className={`font-mono text-xs font-bold ${
                       allExDone ? 'text-[#C084FC]' : 'text-[#00F0FF]'
@@ -356,6 +391,18 @@ export function ActiveDungeonScreen() {
                   >
                     [ {exDone} / {exercise.sets.length} ]
                   </span>
+                  {media && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        feedbackEngine.playSelect();
+                        setDemoModal({ name: exercise.name, media });
+                      }}
+                      className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[9px] font-mono border border-[#00F0FF]/45 bg-[#00F0FF]/10 text-[#00F0FF] rounded-[2px]"
+                    >
+                      <Play className="w-2.5 h-2.5" /> FORM
+                    </button>
+                  )}
                 </div>
               </div>
 
@@ -483,8 +530,20 @@ export function ActiveDungeonScreen() {
         })}
       </div>
 
-      {/* ARISE / FINISH DUNGEON CTA */}
-      <div className="pt-2">
+      {/* ADD BONUS EXERCISE + ARISE / FINISH DUNGEON CTA */}
+      <div className="space-y-3 pt-1">
+        <button
+          type="button"
+          onClick={() => {
+            feedbackEngine.playClick();
+            setArchiveOpen(true);
+          }}
+          className="w-full py-2.5 px-4 border border-[#00F0FF]/40 bg-[#0B0E1B]/90 hover:border-[#00F0FF] text-[#00F0FF] font-mono text-xs tracking-wider uppercase rounded-[3px] inline-flex items-center justify-center gap-2 transition-colors"
+        >
+          <Database className="w-3.5 h-3.5" />
+          <span>+ ADD MOVEMENT FROM EXERCISEDB ARCHIVE</span>
+        </button>
+
         <SystemBracketButton
           type="button"
           variant="violet"
@@ -499,6 +558,23 @@ export function ActiveDungeonScreen() {
           </span>
         </SystemBracketButton>
       </div>
+
+      {demoModal && (
+        <ExerciseDemoModal
+          exerciseName={demoModal.name}
+          media={demoModal.media}
+          onClose={() => setDemoModal(null)}
+        />
+      )}
+
+      <ExerciseArchiveModal
+        isOpen={archiveOpen}
+        onClose={() => setArchiveOpen(false)}
+        onAddExercise={(meta) => {
+          addExerciseToActiveDungeon(meta);
+          setArchiveOpen(false);
+        }}
+      />
     </motion.div>
   );
 }

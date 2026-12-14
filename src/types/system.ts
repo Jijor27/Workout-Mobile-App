@@ -137,6 +137,15 @@ export interface ActiveDungeonExercise {
   progressionRule: string;
   formCue: string;
   sets: ActiveSetLog[];
+  customMedia?: {
+    exerciseId: string;
+    sourceName: string;
+    imageUrl: string;
+    videoUrl: string;
+    targetMuscles: string[];
+    instructions: string[];
+    overview: string;
+  };
 }
 
 export interface ActiveDungeon {
