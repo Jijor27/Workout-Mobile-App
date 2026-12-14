@@ -725,7 +725,7 @@ export function SystemProvider({ children }: { children: ReactNode }) {
     feedbackEngine.playSystemVerify();
     return JSON.stringify(
       {
-        app: 'SYSTEM // ARISE',
+        app: 'REAWAKEN - Workout Personal Ai trainer',
         version: 2,
         exportedAt: new Date().toISOString(),
         state: stateRef.current,
@@ -755,7 +755,7 @@ export function SystemProvider({ children }: { children: ReactNode }) {
           !candidate.auth
         ) {
           feedbackEngine.playAlert();
-          return { ok: false, error: 'Invalid SYSTEM // ARISE backup file format.' };
+          return { ok: false, error: 'Invalid REAWAKEN backup file format.' };
         }
 
         const safeTheme: ThemeId = candidate.hunter.theme ?? 'monarch';
@@ -786,7 +786,7 @@ export function SystemProvider({ children }: { children: ReactNode }) {
     const cur = stateRef.current;
     const p = computeScientificProtocol(cur.calibration);
     const lines = [
-      `=== SYSTEM // ARISE — HUNTER TRAINING REPORT ===`,
+      `=== REAWAKEN - WORKOUT PERSONAL AI TRAINER — REPORT ===`,
       `Hunter: ${cur.auth.codename} (${cur.hunter.rank}-Rank | LV.${cur.hunter.level})`,
       `Title: ${cur.hunter.title}`,
       `Protocol: ${p.summaryLine}`,

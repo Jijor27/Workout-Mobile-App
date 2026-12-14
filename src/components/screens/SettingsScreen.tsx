@@ -120,12 +120,12 @@ export function SettingsScreen() {
     const json = exportBackupJson();
     const datePart = new Date().toISOString().slice(0, 10);
     const ok = triggerDownload(
-      `system-arise-backup-${datePart}.json`,
+      `reawaken-backup-${datePart}.json`,
       json,
       'application/json'
     );
     if (ok) {
-      showStatus('ok', `Exported system-arise-backup-${datePart}.json`);
+      showStatus('ok', `Exported reawaken-backup-${datePart}.json`);
     } else {
       void handleCopyText(json, 'Backup JSON');
     }
@@ -696,7 +696,7 @@ export function SettingsScreen() {
                   rows={4}
                   value={pasteImportText}
                   onChange={(e) => setPasteImportText(e.target.value)}
-                  placeholder="Paste exported SYSTEM // ARISE JSON backup here..."
+                  placeholder="Paste exported REAWAKEN JSON backup here..."
                   className="w-full bg-black/50 border border-white/15 focus:border-[var(--sys-accent)] p-3 rounded-xl font-mono text-xs text-white focus:outline-none"
                 />
                 <button

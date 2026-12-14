@@ -1,4 +1,4 @@
-const CACHE_NAME = 'system-arise-v2';
+const CACHE_NAME = 'reawaken-v3';
 const CORE_ASSETS = [
   '/',
   '/index.html',

@@ -1,7 +1,7 @@
-# GEMINI.md — SYSTEM // ARISE
+# GEMINI.md — REAWAKEN - Workout Personal Ai trainer
 
 ## Project Overview
-**SYSTEM // ARISE** is a mobile-first, Solo Leveling-inspired holographic hypertrophy & hunter progression PWA built with **React 18**, **TypeScript**, **Tailwind CSS**, **Framer Motion**, **Lucide Icons**, and **Vite**.
+**REAWAKEN - Workout Personal Ai trainer** is a mobile-first, Solo Leveling-inspired holographic hypertrophy & hunter progression PWA + Capacitor Android app built with **React 18**, **TypeScript**, **Tailwind CSS**, **Framer Motion**, **Lucide Icons**, and **Vite**.
 
 ### Core 5-Screen Flow
 1. **Hunter Awakening (`src/components/screens/HunterAuthScreen.tsx`)**: `[SYSTEM NOTICE]: HUNTER AWAKENING` authentication with Email/Codename, Password, Awakening Rank (`E`–`S`), and animated `"ARISE"` biometric verification sequence.

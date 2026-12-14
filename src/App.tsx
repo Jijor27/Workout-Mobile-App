@@ -104,7 +104,7 @@ function SystemShell() {
               </div>
               <div className="min-w-0">
                 <div className="font-display text-xs font-extrabold tracking-[0.16em] text-white truncate">
-                  SYSTEM <span style={{ color: 'var(--sys-accent)' }}>//</span> ARISE
+                  <span style={{ color: 'var(--sys-accent)' }}>RE</span>AWAKEN
                 </div>
                 <div className="font-mono text-[10px] text-slate-400 truncate">
                   {state.auth.codename} · LV.{state.hunter.level}

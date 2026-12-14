@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">SYSTEM ARISE</string>
-    <string name="title_activity_main">SYSTEM ARISE</string>
+    <string name="app_name">REAWAKEN</string>
+    <string name="title_activity_main">REAWAKEN - Workout Personal Ai trainer</string>
     <string name="package_name">com.systemarise.app</string>
     <string name="custom_url_scheme">com.systemarise.app</string>
 </resources>

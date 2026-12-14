@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'com.systemarise.app',
-  appName: 'SYSTEM ARISE',
+  appName: 'REAWAKEN',
   webDir: 'dist',
   backgroundColor: '#05070D',
   server: {

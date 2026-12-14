@@ -93,10 +93,10 @@ export function HunterAuthScreen() {
           SOLO LEVELING // SYSTEM
         </div>
         <h1 className="font-display text-3xl font-black tracking-[0.18em] text-white system-title-glow">
-          SYSTEM <span style={{ color: 'var(--sys-accent)' }}>//</span> ARISE
+          <span style={{ color: 'var(--sys-accent)' }}>RE</span>AWAKEN
         </h1>
-        <p className="font-hud text-sm tracking-wide text-slate-400 mt-1.5">
-          Scientific Home Hypertrophy &amp; Hunter Progression
+        <p className="font-hud text-sm tracking-wide text-slate-300 mt-1.5">
+          Workout Personal Ai trainer
         </p>
       </motion.div>
 
