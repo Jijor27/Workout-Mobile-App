@@ -1,13 +1,13 @@
+import { useState } from 'react';
 import { motion } from 'framer-motion';
 import {
   Building2,
+  ChevronDown,
   Dumbbell,
   Flame,
   Home,
   Minus,
   Plus,
-  Sparkles,
-  TrendingUp,
   Zap,
 } from 'lucide-react';
 import { useSystem } from '../../context/SystemContext';
@@ -46,6 +46,7 @@ const HOME_GEAR_LABELS: Array<{ id: HomeEquipmentTag; label: string }> = [
 export function PlayerCalibrationScreen() {
   const { state, protocol, updateCalibration, generateAndOpenQuest } = useSystem();
   const cal = state.calibration;
+  const [showGearEditor, setShowGearEditor] = useState(false);
 
   const displayedWeight =
     cal.weightUnit === 'KG'
@@ -79,26 +80,10 @@ export function PlayerCalibrationScreen() {
     updateCalibration({ heightCm: Math.round(cm) });
   }
 
-  function toggleWeightUnit() {
-    feedbackEngine.playSelect();
-    updateCalibration({
-      weightUnit: cal.weightUnit === 'KG' ? 'LBS' : 'KG',
-    });
-  }
-
-  function toggleHeightUnit() {
-    feedbackEngine.playSelect();
-    updateCalibration({
-      heightUnit: cal.heightUnit === 'CM' ? 'IN' : 'CM',
-    });
-  }
-
   function toggleHomeGear(gear: HomeEquipmentTag) {
     feedbackEngine.playClick();
     const exists = cal.homeGear.includes(gear);
-    const next = exists
-      ? cal.homeGear.filter((g) => g !== gear)
-      : [...cal.homeGear, gear];
+    const next = exists ? cal.homeGear.filter((g) => g !== gear) : [...cal.homeGear, gear];
     updateCalibration({
       homeGear: next.length > 0 ? next : ['bodyweight'],
     });
@@ -108,42 +93,48 @@ export function PlayerCalibrationScreen() {
     <motion.div
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.28 }}
-      className="pt-4 pb-6"
+      transition={{ duration: 0.25 }}
+      className="pt-5 pb-8"
     >
-      <HudFrame showCrest variant="cyan" className="p-4 sm:p-6 pt-7">
-        {/* Top Header: [!] PLAYER CALIBRATION */}
-        <div className="border border-[#00F0FF]/70 bg-gradient-to-r from-[#0F1326] via-[#121832] to-[#0F1326] px-3.5 py-2.5 rounded-[3px] flex items-center justify-between gap-2 shadow-[0_0_20px_rgba(0,240,255,0.22)] mb-5">
-          <div className="flex items-center gap-3 min-w-0">
-            <SystemExclamationBadge variant="cyan" shape="square" />
-            <h1 className="font-display text-sm sm:text-base font-extrabold tracking-[0.18em] text-[#E8FFFF] system-title-glow truncate">
+      <HudFrame showCrest className="p-5 sm:p-6 pt-7 space-y-6">
+        {/* Clean Header */}
+        <div className="flex items-center justify-between gap-2 pb-3 border-b border-white/10">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <SystemExclamationBadge shape="square" />
+            <h1 className="font-display text-sm sm:text-base font-extrabold tracking-[0.16em] text-white truncate">
               PLAYER CALIBRATION
             </h1>
           </div>
-          <span className="font-mono text-[10px] tracking-widest text-[#00F0FF]/80 border border-[#00F0FF]/35 px-2 py-0.5 rounded-[2px] shrink-0">
-            INTAKE v2
+          <span
+            className="font-mono text-[10px] tracking-widest uppercase"
+            style={{ color: 'var(--sys-accent)' }}
+          >
+            BIOMETRICS
           </span>
         </div>
 
         {/* Biometrics (Two-column layout) */}
-        <div className="grid grid-cols-2 gap-3 mb-5">
-          {/* Card 1: WEIGHT */}
-          <div className="hud-card-navy rounded-[3px] p-3">
-            <div className="flex items-center justify-between mb-2">
-              <span className="font-display text-[11px] tracking-[0.18em] text-[#00F0FF] font-bold">
+        <div className="grid grid-cols-2 gap-3.5">
+          {/* WEIGHT */}
+          <div className="hud-card-navy rounded-xl p-3.5">
+            <div className="flex items-center justify-between mb-1.5">
+              <span className="font-display text-[11px] tracking-[0.14em] text-slate-400 font-bold">
                 WEIGHT
               </span>
               <button
                 type="button"
-                onClick={toggleWeightUnit}
-                className="px-1.5 py-0.5 text-[10px] font-mono border border-[#00F0FF]/45 bg-[#05070D] text-[#00F0FF] rounded-[2px] hover:bg-[#00F0FF]/15 transition-colors"
-                title="Toggle KG / LBS"
+                onClick={() => {
+                  feedbackEngine.playSelect();
+                  updateCalibration({ weightUnit: cal.weightUnit === 'KG' ? 'LBS' : 'KG' });
+                }}
+                style={{ color: 'var(--sys-accent)' }}
+                className="px-2 py-0.5 text-[10px] font-mono bg-white/5 border border-white/15 rounded-md"
               >
                 {cal.weightUnit}
               </button>
             </div>
 
-            <div className="flex items-baseline justify-center gap-1.5 my-1">
+            <div className="flex items-baseline justify-center gap-1 my-1.5">
               <input
                 aria-label="Weight value"
                 type="number"
@@ -153,21 +144,21 @@ export function PlayerCalibrationScreen() {
                   const val = Number(e.target.value);
                   if (!Number.isFinite(val)) return;
                   const kg = cal.weightUnit === 'KG' ? val : val / 2.20462;
-                  updateCalibration({ weightKg: Math.max(30, Math.min(250, Number(kg.toFixed(1)))) });
+                  updateCalibration({
+                    weightKg: Math.max(30, Math.min(250, Number(kg.toFixed(1)))),
+                  });
                 }}
-                className="w-20 bg-transparent text-center font-mono text-xl sm:text-2xl font-extrabold text-white focus:outline-none focus:text-[#00F0FF]"
+                className="w-20 bg-transparent text-center font-mono text-2xl font-extrabold text-white focus:outline-none"
               />
-              <span className="font-mono text-xs text-[#00F0FF]/85 font-bold">
-                {cal.weightUnit}
-              </span>
+              <span className="font-mono text-xs text-slate-400">{cal.weightUnit}</span>
             </div>
 
-            <div className="grid grid-cols-2 gap-1.5 mt-2">
+            <div className="grid grid-cols-2 gap-2 mt-2">
               <button
                 type="button"
                 onClick={() => adjustWeight(cal.weightUnit === 'KG' ? -0.5 : -1)}
                 aria-label="Decrease weight"
-                className="flex items-center justify-center py-1.5 bg-[#05070D]/80 border border-[#223456] hover:border-[#00F0FF]/60 text-slate-300 hover:text-[#00F0FF] rounded-[2px] transition-colors"
+                className="flex items-center justify-center py-1.5 bg-white/5 border border-white/10 hover:border-white/30 text-slate-300 rounded-lg"
               >
                 <Minus className="w-3.5 h-3.5" />
               </button>
@@ -175,30 +166,33 @@ export function PlayerCalibrationScreen() {
                 type="button"
                 onClick={() => adjustWeight(cal.weightUnit === 'KG' ? 0.5 : 1)}
                 aria-label="Increase weight"
-                className="flex items-center justify-center py-1.5 bg-[#05070D]/80 border border-[#223456] hover:border-[#00F0FF]/60 text-slate-300 hover:text-[#00F0FF] rounded-[2px] transition-colors"
+                className="flex items-center justify-center py-1.5 bg-white/5 border border-white/10 hover:border-white/30 text-slate-300 rounded-lg"
               >
                 <Plus className="w-3.5 h-3.5" />
               </button>
             </div>
           </div>
 
-          {/* Card 2: HEIGHT */}
-          <div className="hud-card-navy rounded-[3px] p-3">
-            <div className="flex items-center justify-between mb-2">
-              <span className="font-display text-[11px] tracking-[0.18em] text-[#00F0FF] font-bold">
+          {/* HEIGHT */}
+          <div className="hud-card-navy rounded-xl p-3.5">
+            <div className="flex items-center justify-between mb-1.5">
+              <span className="font-display text-[11px] tracking-[0.14em] text-slate-400 font-bold">
                 HEIGHT
               </span>
               <button
                 type="button"
-                onClick={toggleHeightUnit}
-                className="px-1.5 py-0.5 text-[10px] font-mono border border-[#00F0FF]/45 bg-[#05070D] text-[#00F0FF] rounded-[2px] hover:bg-[#00F0FF]/15 transition-colors"
-                title="Toggle CM / IN"
+                onClick={() => {
+                  feedbackEngine.playSelect();
+                  updateCalibration({ heightUnit: cal.heightUnit === 'CM' ? 'IN' : 'CM' });
+                }}
+                style={{ color: 'var(--sys-accent)' }}
+                className="px-2 py-0.5 text-[10px] font-mono bg-white/5 border border-white/15 rounded-md"
               >
                 {cal.heightUnit}
               </button>
             </div>
 
-            <div className="flex items-baseline justify-center gap-1.5 my-1">
+            <div className="flex items-baseline justify-center gap-1 my-1.5">
               <input
                 aria-label="Height value"
                 type="number"
@@ -210,19 +204,17 @@ export function PlayerCalibrationScreen() {
                   const cm = cal.heightUnit === 'CM' ? val : val * 2.54;
                   updateCalibration({ heightCm: Math.max(110, Math.min(240, Math.round(cm))) });
                 }}
-                className="w-20 bg-transparent text-center font-mono text-xl sm:text-2xl font-extrabold text-white focus:outline-none focus:text-[#00F0FF]"
+                className="w-20 bg-transparent text-center font-mono text-2xl font-extrabold text-white focus:outline-none"
               />
-              <span className="font-mono text-xs text-[#00F0FF]/85 font-bold">
-                {cal.heightUnit}
-              </span>
+              <span className="font-mono text-xs text-slate-400">{cal.heightUnit}</span>
             </div>
 
-            <div className="grid grid-cols-2 gap-1.5 mt-2">
+            <div className="grid grid-cols-2 gap-2 mt-2">
               <button
                 type="button"
                 onClick={() => adjustHeight(-1)}
                 aria-label="Decrease height"
-                className="flex items-center justify-center py-1.5 bg-[#05070D]/80 border border-[#223456] hover:border-[#00F0FF]/60 text-slate-300 hover:text-[#00F0FF] rounded-[2px] transition-colors"
+                className="flex items-center justify-center py-1.5 bg-white/5 border border-white/10 hover:border-white/30 text-slate-300 rounded-lg"
               >
                 <Minus className="w-3.5 h-3.5" />
               </button>
@@ -230,7 +222,7 @@ export function PlayerCalibrationScreen() {
                 type="button"
                 onClick={() => adjustHeight(1)}
                 aria-label="Increase height"
-                className="flex items-center justify-center py-1.5 bg-[#05070D]/80 border border-[#223456] hover:border-[#00F0FF]/60 text-slate-300 hover:text-[#00F0FF] rounded-[2px] transition-colors"
+                className="flex items-center justify-center py-1.5 bg-white/5 border border-white/10 hover:border-white/30 text-slate-300 rounded-lg"
               >
                 <Plus className="w-3.5 h-3.5" />
               </button>
@@ -238,154 +230,163 @@ export function PlayerCalibrationScreen() {
           </div>
         </div>
 
-        {/* AVAILABILITY Section */}
-        <div className="mb-5">
-          <div className="flex items-center gap-3 mb-2.5">
-            <span className="font-display text-xs tracking-[0.2em] text-[#00F0FF] font-bold">
+        {/* AVAILABILITY */}
+        <div className="space-y-3">
+          <div className="flex items-center gap-3">
+            <span className="font-display text-xs tracking-[0.16em] text-slate-300 font-bold">
               AVAILABILITY
             </span>
             <div className="flex-1 hud-divider" />
           </div>
 
-          <div className="space-y-2.5">
-            {/* Days / Wk */}
-            <div className="grid grid-cols-5 gap-1.5">
-              {DAY_OPTIONS.map((days) => {
-                const active = cal.daysPerWeek === days;
-                return (
-                  <button
-                    key={days}
-                    type="button"
-                    onClick={() => {
-                      feedbackEngine.playSelect();
-                      updateCalibration({ daysPerWeek: days });
-                    }}
-                    className={`py-2 px-1 rounded-[3px] border font-mono text-[11px] sm:text-xs font-bold transition-all ${
-                      active
-                        ? 'border-[#00F0FF] bg-[#00F0FF]/18 text-[#00F0FF] shadow-[0_0_14px_rgba(0,240,255,0.38)]'
-                        : 'border-[#223456] bg-[#0B0E1B] text-[#5B77A3] hover:border-[#00F0FF]/40 hover:text-slate-200'
-                    }`}
-                  >
-                    {days} DAYS / WK
-                  </button>
-                );
-              })}
-            </div>
+          <div className="grid grid-cols-5 gap-1.5">
+            {DAY_OPTIONS.map((days) => {
+              const active = cal.daysPerWeek === days;
+              return (
+                <button
+                  key={days}
+                  type="button"
+                  onClick={() => {
+                    feedbackEngine.playSelect();
+                    updateCalibration({ daysPerWeek: days });
+                  }}
+                  style={
+                    active
+                      ? {
+                          borderColor: 'var(--sys-accent)',
+                          backgroundColor: 'rgba(var(--sys-accent-rgb), 0.16)',
+                          color: '#FFFFFF',
+                        }
+                      : undefined
+                  }
+                  className={`py-2.5 px-1 rounded-lg border font-mono text-[11px] font-bold transition-all ${
+                    active ? '' : 'border-white/10 bg-black/30 text-slate-400 hover:text-white'
+                  }`}
+                >
+                  {days} DAYS
+                </button>
+              );
+            })}
+          </div>
 
-            {/* Session Duration */}
-            <div className="grid grid-cols-4 gap-1.5">
-              {DURATION_OPTIONS.map((mins) => {
-                const active = cal.durationMin === mins;
-                return (
-                  <button
-                    key={mins}
-                    type="button"
-                    onClick={() => {
-                      feedbackEngine.playSelect();
-                      updateCalibration({ durationMin: mins });
-                    }}
-                    className={`py-2 rounded-[3px] border font-mono text-xs font-bold transition-all ${
-                      active
-                        ? 'border-[#00F0FF] bg-[#00F0FF]/18 text-[#00F0FF] shadow-[0_0_14px_rgba(0,240,255,0.38)]'
-                        : 'border-[#223456] bg-[#0B0E1B] text-[#5B77A3] hover:border-[#00F0FF]/40 hover:text-slate-200'
-                    }`}
-                  >
-                    {mins} MIN
-                  </button>
-                );
-              })}
-            </div>
+          <div className="grid grid-cols-4 gap-1.5">
+            {DURATION_OPTIONS.map((mins) => {
+              const active = cal.durationMin === mins;
+              return (
+                <button
+                  key={mins}
+                  type="button"
+                  onClick={() => {
+                    feedbackEngine.playSelect();
+                    updateCalibration({ durationMin: mins });
+                  }}
+                  style={
+                    active
+                      ? {
+                          borderColor: 'var(--sys-accent)',
+                          backgroundColor: 'rgba(var(--sys-accent-rgb), 0.16)',
+                          color: '#FFFFFF',
+                        }
+                      : undefined
+                  }
+                  className={`py-2 rounded-lg border font-mono text-xs font-bold transition-all ${
+                    active ? '' : 'border-white/10 bg-black/30 text-slate-400 hover:text-white'
+                  }`}
+                >
+                  {mins} MIN
+                </button>
+              );
+            })}
           </div>
         </div>
 
-        {/* ENVIRONMENT Section (Home-Workout Priority) */}
-        <div className="mb-5">
-          <div className="flex items-center gap-3 mb-2.5">
-            <span className="font-display text-xs tracking-[0.2em] text-[#00F0FF] font-bold">
+        {/* ENVIRONMENT */}
+        <div className="space-y-3">
+          <div className="flex items-center justify-between gap-3">
+            <span className="font-display text-xs tracking-[0.16em] text-slate-300 font-bold">
               ENVIRONMENT
             </span>
             <div className="flex-1 hud-divider" />
-            <span className="font-mono text-[10px] text-[#00F0FF]/80 uppercase">
-              HOME PRIORITY
-            </span>
+            {cal.environment === 'home' && (
+              <button
+                type="button"
+                onClick={() => setShowGearEditor((v) => !v)}
+                className="inline-flex items-center gap-1 font-mono text-[10px] text-slate-400 hover:text-white"
+              >
+                <span>{cal.homeGear.length} Gear</span>
+                <ChevronDown
+                  className={`w-3 h-3 transition-transform ${showGearEditor ? 'rotate-180' : ''}`}
+                />
+              </button>
+            )}
           </div>
 
-          <div className="grid grid-cols-2 gap-2.5">
-            {/* HOME WORKOUT */}
+          <div className="grid grid-cols-2 gap-3">
             <button
               type="button"
               onClick={() => {
                 feedbackEngine.playSelect();
                 updateCalibration({ environment: 'home' });
               }}
-              className={`relative p-3.5 rounded-[3px] border text-left transition-all ${
+              style={
                 cal.environment === 'home'
-                  ? 'border-[#00F0FF] bg-gradient-to-br from-[#0F2442] to-[#0B0E1B] shadow-[0_0_20px_rgba(0,240,255,0.38)]'
-                  : 'border-[#223456] bg-[#0B0E1B]/75 opacity-75 hover:opacity-100'
+                  ? {
+                      borderColor: 'var(--sys-accent)',
+                      backgroundColor: 'rgba(var(--sys-accent-rgb), 0.14)',
+                    }
+                  : undefined
+              }
+              className={`p-3.5 rounded-xl border text-left transition-all ${
+                cal.environment === 'home'
+                  ? 'shadow-[0_0_20px_rgba(var(--sys-accent-rgb),0.18)]'
+                  : 'border-white/10 bg-black/30 opacity-75 hover:opacity-100'
               }`}
             >
-              <div className="flex items-center justify-between mb-2">
-                <span
-                  className={`inline-flex items-center gap-1.5 font-display text-xs font-bold tracking-wider ${
-                    cal.environment === 'home' ? 'text-[#00F0FF]' : 'text-[#5B77A3]'
-                  }`}
-                >
-                  <Home className="w-4 h-4" />
+              <div className="flex items-center justify-between mb-1">
+                <span className="inline-flex items-center gap-1.5 font-display text-xs font-bold text-white">
+                  <Home className="w-4 h-4" style={{ color: 'var(--sys-accent)' }} />
                   HOME WORKOUT
                 </span>
-                {cal.environment === 'home' && (
-                  <span className="w-2 h-2 rounded-full bg-[#00F0FF] shadow-[0_0_8px_#00F0FF]" />
-                )}
               </div>
-
-              {/* Icons for bodyweight / pull-up bar / dumbbells */}
-              <div className="flex items-center gap-2 text-[10px] font-mono text-slate-300">
-                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[2px] border border-[#00F0FF]/35 bg-[#05070D]/80 text-[#00F0FF]">
-                  <Sparkles className="w-3 h-3" /> BW
-                </span>
-                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[2px] border border-[#00F0FF]/35 bg-[#05070D]/80 text-[#00F0FF]">
-                  <TrendingUp className="w-3 h-3" /> BAR
-                </span>
-                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-[2px] border border-[#00F0FF]/35 bg-[#05070D]/80 text-[#00F0FF]">
-                  <Dumbbell className="w-3 h-3" /> DB
-                </span>
+              <div className="text-[11px] font-mono text-slate-400">
+                Bodyweight · Bar · DB
               </div>
             </button>
 
-            {/* GYM */}
             <button
               type="button"
               onClick={() => {
                 feedbackEngine.playSelect();
                 updateCalibration({ environment: 'gym' });
               }}
-              className={`relative p-3.5 rounded-[3px] border text-left transition-all ${
+              style={
                 cal.environment === 'gym'
-                  ? 'border-[#00F0FF] bg-gradient-to-br from-[#0F2442] to-[#0B0E1B] shadow-[0_0_20px_rgba(0,240,255,0.38)]'
-                  : 'border-[#223456] bg-[#0B0E1B]/75 text-[#49638E] hover:border-[#223456]/80 hover:text-slate-300'
+                  ? {
+                      borderColor: 'var(--sys-accent)',
+                      backgroundColor: 'rgba(var(--sys-accent-rgb), 0.14)',
+                    }
+                  : undefined
+              }
+              className={`p-3.5 rounded-xl border text-left transition-all ${
+                cal.environment === 'gym'
+                  ? 'shadow-[0_0_20px_rgba(var(--sys-accent-rgb),0.18)]'
+                  : 'border-white/10 bg-black/30 opacity-75 hover:opacity-100'
               }`}
             >
-              <div className="flex items-center justify-between mb-2">
-                <span
-                  className={`inline-flex items-center gap-1.5 font-display text-xs font-bold tracking-wider ${
-                    cal.environment === 'gym' ? 'text-[#00F0FF]' : 'text-[#5B77A3]'
-                  }`}
-                >
-                  <Building2 className="w-4 h-4" />
+              <div className="flex items-center justify-between mb-1">
+                <span className="inline-flex items-center gap-1.5 font-display text-xs font-bold text-white">
+                  <Building2 className="w-4 h-4" style={{ color: 'var(--sys-accent)' }} />
                   GYM
                 </span>
-                {cal.environment === 'gym' && (
-                  <span className="w-2 h-2 rounded-full bg-[#00F0FF] shadow-[0_0_8px_#00F0FF]" />
-                )}
               </div>
-              <div className="text-[11px] font-mono text-[#5B77A3]">
-                Barbells • Cables • Machines
+              <div className="text-[11px] font-mono text-slate-400">
+                Barbells · Cables · Racks
               </div>
             </button>
           </div>
 
-          {cal.environment === 'home' && (
-            <div className="mt-2.5 flex flex-wrap gap-1.5">
+          {cal.environment === 'home' && showGearEditor && (
+            <div className="flex flex-wrap gap-1.5 pt-1">
               {HOME_GEAR_LABELS.map((item) => {
                 const selected = cal.homeGear.includes(item.id);
                 return (
@@ -393,10 +394,18 @@ export function PlayerCalibrationScreen() {
                     key={item.id}
                     type="button"
                     onClick={() => toggleHomeGear(item.id)}
-                    className={`px-2 py-1 text-[10px] font-mono rounded-[2px] border transition-colors ${
+                    style={
                       selected
-                        ? 'border-[#00F0FF]/55 bg-[#00F0FF]/10 text-[#00F0FF]'
-                        : 'border-[#223456] bg-[#05070D]/60 text-[#5B77A3]'
+                        ? {
+                            borderColor: 'var(--sys-accent)',
+                            color: 'var(--sys-accent)',
+                          }
+                        : undefined
+                    }
+                    className={`px-2.5 py-1 text-[11px] font-mono rounded-lg border transition-colors ${
+                      selected
+                        ? 'bg-white/5'
+                        : 'border-white/10 bg-black/30 text-slate-400'
                     }`}
                   >
                     {selected ? '✓ ' : '+ '}
@@ -408,10 +417,10 @@ export function PlayerCalibrationScreen() {
           )}
         </div>
 
-        {/* INTEREST Section */}
-        <div className="mb-5">
-          <div className="flex items-center gap-3 mb-2.5">
-            <span className="font-display text-xs tracking-[0.2em] text-[#00F0FF] font-bold">
+        {/* INTEREST */}
+        <div className="space-y-3">
+          <div className="flex items-center gap-3">
+            <span className="font-display text-xs tracking-[0.16em] text-slate-300 font-bold">
               INTEREST
             </span>
             <div className="flex-1 hud-divider" />
@@ -428,10 +437,17 @@ export function PlayerCalibrationScreen() {
                     feedbackEngine.playSelect();
                     updateCalibration({ interest: opt.value });
                   }}
-                  className={`py-2.5 px-2 rounded-[3px] border font-display text-[11px] sm:text-xs font-bold tracking-wider transition-all flex items-center justify-center gap-1.5 ${
+                  style={
                     active
-                      ? 'border-[#00F0FF] bg-[#00F0FF]/20 text-[#00F0FF] shadow-[0_0_16px_rgba(0,240,255,0.42)]'
-                      : 'border-[#223456] bg-[#0B0E1B] text-[#5B77A3] hover:border-[#00F0FF]/40 hover:text-slate-200'
+                      ? {
+                          borderColor: 'var(--sys-accent)',
+                          backgroundColor: 'rgba(var(--sys-accent-rgb), 0.16)',
+                          color: '#FFFFFF',
+                        }
+                      : undefined
+                  }
+                  className={`py-2.5 px-2 rounded-xl border font-display text-[11px] font-bold tracking-wider transition-all flex items-center justify-center gap-1.5 ${
+                    active ? '' : 'border-white/10 bg-black/30 text-slate-400 hover:text-white'
                   }`}
                 >
                   {opt.value === 'hypertrophy' && <Zap className="w-3.5 h-3.5 shrink-0" />}
@@ -444,30 +460,27 @@ export function PlayerCalibrationScreen() {
           </div>
         </div>
 
-        {/* SCIENTIFIC PROTOCOL Display */}
-        <div className="mb-6">
-          <div className="flex items-center gap-3 mb-2.5">
-            <span className="font-display text-xs tracking-[0.2em] text-[#00F0FF] font-bold">
-              SCIENTIFIC PROTOCOL
-            </span>
-            <div className="flex-1 hud-divider" />
+        {/* SCIENTIFIC PROTOCOL */}
+        <div
+          className="rounded-xl p-4 border text-center space-y-1.5"
+          style={{
+            borderColor: 'rgba(var(--sys-accent-rgb), 0.4)',
+            backgroundColor: 'rgba(var(--sys-accent-rgb), 0.08)',
+          }}
+        >
+          <div className="font-mono text-[10px] tracking-[0.2em] text-slate-400 uppercase">
+            SCIENTIFIC PROTOCOL
           </div>
-
-          <div className="border border-[#00F0FF]/65 bg-gradient-to-br from-[#121832] via-[#0F1326] to-[#0B0E1B] rounded-[3px] p-3.5 shadow-[0_0_20px_rgba(0,240,255,0.18)]">
-            <div className="font-mono text-xs sm:text-sm font-extrabold tracking-[0.08em] text-[#00F0FF] system-title-glow text-center">
-              {protocol.summaryLine}
-            </div>
-            <p className="text-xs text-slate-300 text-center mt-1.5 font-hud tracking-wide">
-              {protocol.subtext}
-            </p>
-            <div className="mt-2.5 pt-2 border-t border-[#00F0FF]/20 flex items-center justify-between text-[10px] font-mono text-slate-400">
-              <span>SPLIT: {protocol.splitTitle.toUpperCase()}</span>
-              <span className="text-[#C084FC]">RPE {protocol.rpeRange}</span>
-            </div>
+          <div
+            className="font-mono text-xs sm:text-sm font-extrabold tracking-wide"
+            style={{ color: 'var(--sys-accent)' }}
+          >
+            {protocol.summaryLine}
           </div>
+          <p className="text-xs text-slate-300 font-hud">{protocol.subtext}</p>
         </div>
 
-        {/* CTA Button: GENERATE QUEST */}
+        {/* CTA */}
         <SystemBracketButton type="button" onClick={generateAndOpenQuest}>
           <span>GENERATE QUEST</span>
         </SystemBracketButton>

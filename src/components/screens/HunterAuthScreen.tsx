@@ -76,64 +76,65 @@ export function HunterAuthScreen() {
   }
 
   return (
-    <div className="relative flex flex-col items-center justify-center min-h-[calc(100vh-4rem)] py-6 px-1">
-      {/* Brand Lockup */}
+    <div className="relative flex flex-col items-center justify-center min-h-[calc(100vh-3rem)] py-8">
       <motion.div
-        initial={{ opacity: 0, y: -10 }}
+        initial={{ opacity: 0, y: -8 }}
         animate={{ opacity: 1, y: 0 }}
-        className="text-center mb-6"
+        className="text-center mb-7"
       >
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-[2px] border border-[#00F0FF]/40 bg-[#0F1326]/90 font-mono text-[10px] tracking-[0.28em] text-[#00F0FF] uppercase mb-2">
-          <span className="w-1.5 h-1.5 rounded-full bg-[#00F0FF] animate-pulse" />
-          PLAYER SYSTEM INTERFACE v2.4
+        <div
+          className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-white/15 bg-white/5 font-mono text-[10px] tracking-[0.24em] uppercase mb-3"
+          style={{ color: 'var(--sys-accent)' }}
+        >
+          <span
+            className="w-1.5 h-1.5 rounded-full animate-pulse"
+            style={{ backgroundColor: 'var(--sys-accent)' }}
+          />
+          SOLO LEVELING // SYSTEM
         </div>
-        <h1 className="font-display text-2xl sm:text-3xl font-black tracking-[0.2em] text-white system-title-glow">
-          SYSTEM <span className="text-[#00F0FF]">//</span>{' '}
-          <span className="text-[#C084FC] shadow-title-glow">ARISE</span>
+        <h1 className="font-display text-3xl font-black tracking-[0.18em] text-white system-title-glow">
+          SYSTEM <span style={{ color: 'var(--sys-accent)' }}>//</span> ARISE
         </h1>
-        <p className="font-hud text-xs sm:text-sm tracking-wider text-slate-400 mt-1">
-          Home-Priority Scientific Hypertrophy &amp; Hunter Conditioning OS
+        <p className="font-hud text-sm tracking-wide text-slate-400 mt-1.5">
+          Scientific Home Hypertrophy &amp; Hunter Progression
         </p>
       </motion.div>
 
       <motion.div
-        initial={{ opacity: 0, scale: 0.97 }}
+        initial={{ opacity: 0, scale: 0.98 }}
         animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.35 }}
+        transition={{ duration: 0.3 }}
         className="w-full max-w-md"
       >
-        <HudFrame showCrest variant="cyan" className="p-5 sm:p-6 pt-7">
-          {/* Header Banner */}
-          <div className="border border-[#00F0FF]/45 bg-[#121832]/90 px-3.5 py-2.5 rounded-[3px] flex items-center gap-3 mb-5 shadow-[0_0_16px_rgba(0,240,255,0.16)]">
-            <SystemExclamationBadge variant="cyan" shape="square" />
+        <HudFrame showCrest className="p-6 pt-8 space-y-5">
+          <div className="flex items-center gap-3 pb-3 border-b border-white/10">
+            <SystemExclamationBadge shape="square" />
             <div className="min-w-0">
-              <div className="font-mono text-[10px] tracking-[0.22em] text-[#00F0FF]/80 uppercase">
+              <div
+                className="font-mono text-[10px] tracking-[0.2em] uppercase"
+                style={{ color: 'var(--sys-accent)' }}
+              >
                 AUTHENTICATION GATE
               </div>
-              <h2 className="font-display text-xs sm:text-sm font-bold tracking-[0.14em] text-white truncate">
+              <h2 className="font-display text-xs sm:text-sm font-bold tracking-[0.12em] text-white truncate">
                 [SYSTEM NOTICE]: HUNTER AWAKENING
               </h2>
             </div>
           </div>
 
-          <p className="text-xs sm:text-sm text-slate-300 leading-relaxed mb-5 bg-[#05070D]/60 border-l-2 border-[#00F0FF] pl-3 py-1.5">
-            You have acquired the qualifications to become a{' '}
-            <span className="text-[#00F0FF] font-semibold">Player</span>. Synchronize your
-            vessel credentials and initial Awakening Rank to unlock calibration.
-          </p>
-
           <form onSubmit={handleSubmit} className="space-y-4">
-            {/* Email / Codename */}
             <div>
               <label
                 htmlFor="hunter-codename"
-                className="flex items-center justify-between font-mono text-[11px] tracking-[0.16em] text-[#00F0FF] uppercase mb-1.5"
+                className="block font-mono text-[11px] tracking-[0.14em] text-slate-400 uppercase mb-1.5"
               >
-                <span>EMAIL / CODENAME</span>
-                <span className="text-[10px] text-slate-400">HUNTER ID</span>
+                EMAIL / CODENAME
               </label>
               <div className="relative">
-                <UserCheck className="w-4 h-4 text-[#00F0FF]/70 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <UserCheck
+                  className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                  style={{ color: 'var(--sys-accent)' }}
+                />
                 <input
                   id="hunter-codename"
                   type="text"
@@ -143,22 +144,23 @@ export function HunterAuthScreen() {
                     setErrorMsg(null);
                   }}
                   placeholder="SUNG-JINWOO or hunter@system.io"
-                  className="w-full bg-[#05070D]/90 border border-[#223456] focus:border-[#00F0FF] focus:shadow-[0_0_12px_rgba(0,240,255,0.28)] pl-9 pr-3 py-2.5 text-sm font-mono text-white placeholder:text-slate-600 rounded-[3px] focus:outline-none transition-all"
+                  className="w-full bg-black/45 border border-white/15 focus:border-[var(--sys-accent)] pl-10 pr-3.5 py-3 text-sm font-mono text-white placeholder:text-slate-600 rounded-xl focus:outline-none transition-colors"
                 />
               </div>
             </div>
 
-            {/* Password */}
             <div>
               <label
                 htmlFor="hunter-passkey"
-                className="flex items-center justify-between font-mono text-[11px] tracking-[0.16em] text-[#00F0FF] uppercase mb-1.5"
+                className="block font-mono text-[11px] tracking-[0.14em] text-slate-400 uppercase mb-1.5"
               >
-                <span>PASSWORD</span>
-                <span className="text-[10px] text-slate-400">ENCRYPTED KEY</span>
+                PASSWORD
               </label>
               <div className="relative">
-                <KeyRound className="w-4 h-4 text-[#00F0FF]/70 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <KeyRound
+                  className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                  style={{ color: 'var(--sys-accent)' }}
+                />
                 <input
                   id="hunter-passkey"
                   type={showPassword ? 'text' : 'password'}
@@ -168,7 +170,7 @@ export function HunterAuthScreen() {
                     setErrorMsg(null);
                   }}
                   placeholder="••••••••"
-                  className="w-full bg-[#05070D]/90 border border-[#223456] focus:border-[#00F0FF] focus:shadow-[0_0_12px_rgba(0,240,255,0.28)] pl-9 pr-10 py-2.5 text-sm font-mono text-white placeholder:text-slate-600 rounded-[3px] focus:outline-none transition-all"
+                  className="w-full bg-black/45 border border-white/15 focus:border-[var(--sys-accent)] pl-10 pr-10 py-3 text-sm font-mono text-white placeholder:text-slate-600 rounded-xl focus:outline-none transition-colors"
                 />
                 <button
                   type="button"
@@ -177,25 +179,23 @@ export function HunterAuthScreen() {
                     setShowPassword((v) => !v);
                   }}
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-[#00F0FF] transition-colors"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-white"
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
             </div>
 
-            {/* Awakening Rank */}
             <div>
-              <div className="flex items-center justify-between font-mono text-[11px] tracking-[0.16em] text-[#00F0FF] uppercase mb-1.5">
+              <div className="flex items-center justify-between font-mono text-[11px] text-slate-400 uppercase mb-2">
                 <span>AWAKENING RANK</span>
-                <span className="text-[10px] text-[#C084FC]">
+                <span style={{ color: 'var(--sys-accent)' }}>
                   {RANK_META[awakeningRank].label}
                 </span>
               </div>
               <div className="grid grid-cols-6 gap-1.5">
                 {RANK_LADDER.map((rank) => {
                   const active = awakeningRank === rank;
-                  const isHighRank = rank === 'A' || rank === 'S';
                   return (
                     <button
                       key={rank}
@@ -204,12 +204,19 @@ export function HunterAuthScreen() {
                         feedbackEngine.playSelect();
                         setAwakeningRank(rank);
                       }}
-                      className={`py-2 font-display text-xs font-bold rounded-[3px] border transition-all ${
+                      style={
                         active
-                          ? isHighRank
-                            ? 'border-[#8A2BE2] bg-[#8A2BE2]/25 text-[#E9D5FF] shadow-[0_0_14px_rgba(138,43,226,0.55)]'
-                            : 'border-[#00F0FF] bg-[#00F0FF]/20 text-[#00F0FF] shadow-[0_0_14px_rgba(0,240,255,0.45)]'
-                          : 'border-[#223456] bg-[#0B0E1B] text-[#607B9F] hover:border-[#00F0FF]/40 hover:text-slate-200'
+                          ? {
+                              borderColor: 'var(--sys-accent)',
+                              backgroundColor: 'rgba(var(--sys-accent-rgb), 0.2)',
+                              color: '#FFFFFF',
+                            }
+                          : undefined
+                      }
+                      className={`py-2.5 font-display text-xs font-bold rounded-lg border transition-all ${
+                        active
+                          ? 'shadow-[0_0_14px_rgba(var(--sys-accent-rgb),0.3)]'
+                          : 'border-white/10 bg-black/35 text-slate-400 hover:text-white'
                       }`}
                     >
                       {rank}
@@ -220,113 +227,86 @@ export function HunterAuthScreen() {
             </div>
 
             {errorMsg && (
-              <div className="px-3 py-2 border border-[#FF2E63]/60 bg-[#FF2E63]/10 rounded-[3px] font-mono text-xs text-[#FF85A1]">
-                [!] {errorMsg}
+              <div className="px-3.5 py-2.5 border border-rose-500/50 bg-rose-500/10 rounded-xl font-mono text-xs text-rose-200">
+                {errorMsg}
               </div>
             )}
 
-            <div className="pt-1 space-y-2.5">
-              <SystemBracketButton type="submit" variant="cyan">
-                <ShieldCheck className="w-4 h-4 text-[#00F0FF]" />
+            <div className="pt-2 space-y-2.5">
+              <SystemBracketButton type="submit">
+                <ShieldCheck className="w-4 h-4" />
                 <span>ACCEPT SYSTEM // AWAKEN</span>
               </SystemBracketButton>
 
               <button
                 type="button"
                 onClick={handleQuickDemoAwaken}
-                className="w-full py-2 font-mono text-[11px] tracking-[0.18em] uppercase border border-[#223456] hover:border-[#8A2BE2]/70 bg-[#0B0E1B]/70 text-slate-300 hover:text-[#E9D5FF] rounded-[3px] transition-colors inline-flex items-center justify-center gap-1.5"
+                className="w-full py-2.5 font-mono text-[11px] tracking-[0.14em] uppercase border border-white/10 hover:border-white/25 bg-white/[0.03] text-slate-300 hover:text-white rounded-xl transition-colors inline-flex items-center justify-center gap-1.5"
               >
-                <Sparkles className="w-3.5 h-3.5 text-[#8A2BE2]" />
-                <span>Instant Guest Awakening (Demo Mode)</span>
+                <Sparkles className="w-3.5 h-3.5" style={{ color: 'var(--sys-accent)' }} />
+                <span>Instant Guest Awakening</span>
               </button>
             </div>
           </form>
         </HudFrame>
       </motion.div>
 
-      {/* Custom "ARISE" System Verification Animation Overlay */}
       <AnimatePresence>
         {verifyStage !== 'idle' && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-[#05070D]/92 backdrop-blur-md p-6"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 backdrop-blur-md p-6"
           >
             <motion.div
-              initial={{ scale: 0.9, opacity: 0 }}
+              initial={{ scale: 0.92, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 1.05, opacity: 0 }}
+              exit={{ scale: 1.04, opacity: 0 }}
               className="w-full max-w-sm"
             >
               <HudFrame
                 showCrest
                 variant={verifyStage === 'arise' ? 'violet' : 'cyan'}
-                className="p-6 pt-8 text-center overflow-hidden"
+                className="p-6 pt-8 text-center"
               >
-                <div className="font-mono text-[11px] tracking-[0.26em] text-[#00F0FF] uppercase mb-3">
+                <div
+                  className="font-mono text-[11px] tracking-[0.24em] uppercase mb-3"
+                  style={{ color: 'var(--sys-accent)' }}
+                >
                   {verifyStage === 'scanning' && '[BIOMETRIC MANA SCAN]'}
                   {verifyStage === 'syncing' && '[CALIBRATING PROTOCOL]'}
                   {verifyStage === 'arise' && '[SYSTEM CONTRACT SEALED]'}
                 </div>
 
-                {/* Animated scanner ring */}
                 <div className="relative mx-auto w-28 h-28 flex items-center justify-center my-4">
                   <motion.div
                     animate={{ rotate: 360 }}
                     transition={{ repeat: Infinity, duration: 2.2, ease: 'linear' }}
-                    className={`absolute inset-0 rounded-full border-2 border-dashed ${
-                      verifyStage === 'arise'
-                        ? 'border-[#8A2BE2]'
-                        : 'border-[#00F0FF]'
-                    }`}
+                    className="absolute inset-0 rounded-full border-2 border-dashed"
+                    style={{
+                      borderColor:
+                        verifyStage === 'arise' ? 'var(--sys-secondary)' : 'var(--sys-accent)',
+                    }}
                   />
-                  <motion.div
-                    animate={{ scale: [0.92, 1.08, 0.92] }}
-                    transition={{ repeat: Infinity, duration: 1.2 }}
-                    className={`w-20 h-20 rounded-full flex items-center justify-center border ${
-                      verifyStage === 'arise'
-                        ? 'border-[#C084FC] bg-[#8A2BE2]/25 shadow-[0_0_32px_rgba(138,43,226,0.85)]'
-                        : 'border-[#00F0FF] bg-[#00F0FF]/15 shadow-[0_0_26px_rgba(0,240,255,0.65)]'
-                    }`}
+                  <div
+                    className="w-20 h-20 rounded-full flex items-center justify-center border"
+                    style={{
+                      borderColor:
+                        verifyStage === 'arise' ? 'var(--sys-secondary)' : 'var(--sys-accent)',
+                      backgroundColor: 'rgba(var(--sys-accent-rgb), 0.14)',
+                    }}
                   >
-                    <span
-                      className={`font-display font-black tracking-widest ${
-                        verifyStage === 'arise'
-                          ? 'text-xl text-[#E9D5FF] shadow-title-glow'
-                          : 'text-lg text-[#00F0FF] system-title-glow'
-                      }`}
-                    >
+                    <span className="font-display font-black tracking-widest text-lg text-white">
                       {verifyStage === 'arise' ? 'ARISE' : awakeningRank}
                     </span>
-                  </motion.div>
-                </div>
-
-                <div className="h-1.5 bg-[#05070D] border border-[#223456] rounded-full overflow-hidden my-4">
-                  <motion.div
-                    initial={{ width: '10%' }}
-                    animate={{
-                      width:
-                        verifyStage === 'scanning'
-                          ? '38%'
-                          : verifyStage === 'syncing'
-                          ? '74%'
-                          : '100%',
-                    }}
-                    transition={{ duration: 0.45 }}
-                    className={`h-full ${
-                      verifyStage === 'arise'
-                        ? 'bg-gradient-to-r from-[#00F0FF] via-[#8A2BE2] to-[#C084FC]'
-                        : 'bg-gradient-to-r from-[#1E6BFF] to-[#00F0FF]'
-                    }`}
-                  />
+                  </div>
                 </div>
 
                 <p className="font-hud text-sm text-slate-200 tracking-wide">
                   {verifyStage === 'scanning' && 'Verifying Hunter vessel resonance...'}
-                  {verifyStage === 'syncing' &&
-                    `Registering ${awakeningRank}-Rank Awakening Profile...`}
-                  {verifyStage === 'arise' && 'Welcome, Player. Your Shadow Growth begins now.'}
+                  {verifyStage === 'syncing' && `Initializing ${awakeningRank}-Rank local profile...`}
+                  {verifyStage === 'arise' && 'Welcome, Player. Your growth begins now.'}
                 </p>
               </HudFrame>
             </motion.div>

@@ -1,6 +1,8 @@
 export type HunterRank = 'E' | 'D' | 'C' | 'B' | 'A' | 'S';
 
-export type ScreenId = 'auth' | 'calibration' | 'quest' | 'dungeon' | 'status';
+export type ThemeId = 'monarch' | 'dancer' | 'cyan' | 'crimson';
+
+export type ScreenId = 'auth' | 'calibration' | 'quest' | 'dungeon' | 'status' | 'settings';
 
 export type WeightUnit = 'KG' | 'LBS';
 export type HeightUnit = 'CM' | 'IN';
@@ -27,6 +29,7 @@ export interface HunterAuth {
   email: string;
   awakeningRank: HunterRank;
   awakenedAt: string | null;
+  bio?: string;
 }
 
 export interface PlayerCalibration {
@@ -74,6 +77,7 @@ export interface HunterProfile {
   totalVolumeScore: number;
   soundEnabled: boolean;
   hapticsEnabled: boolean;
+  theme: ThemeId;
 }
 
 export interface QuestExerciseTemplate {

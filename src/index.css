@@ -5,12 +5,20 @@
 @layer base {
   :root {
     color-scheme: dark;
+    --sys-void: #050712;
+    --sys-card: #0B1024;
+    --sys-surface: #121938;
+    --sys-accent: #4F9EFF;
+    --sys-accent-rgb: 79, 158, 255;
+    --sys-secondary: #8A2BE2;
+    --sys-secondary-rgb: 138, 43, 226;
+    --sys-muted: #28365F;
   }
 
   html,
   body {
-    background-color: #05070D;
-    color: #E8F4FF;
+    background-color: var(--sys-void);
+    color: #F0F6FF;
     font-family: 'Rajdhani', system-ui, sans-serif;
     min-height: 100vh;
     overflow-x: hidden;
@@ -19,9 +27,10 @@
 
   body {
     background-image:
-      radial-gradient(circle at 18% 12%, rgba(0, 240, 255, 0.08), transparent 44%),
-      radial-gradient(circle at 84% 78%, rgba(138, 43, 226, 0.11), transparent 48%),
-      linear-gradient(180deg, #05070D 0%, #070B16 55%, #05070D 100%);
+      radial-gradient(circle at 18% 10%, rgba(var(--sys-accent-rgb), 0.14), transparent 46%),
+      radial-gradient(circle at 86% 78%, rgba(var(--sys-secondary-rgb), 0.16), transparent 50%),
+      linear-gradient(180deg, var(--sys-void) 0%, var(--sys-card) 60%, var(--sys-void) 100%);
+    transition: background-color 0.35s ease;
   }
 
   input[type='number']::-webkit-inner-spin-button,
@@ -37,122 +46,131 @@
 @layer components {
   .hud-grid-bg {
     background-image:
-      linear-gradient(rgba(0, 240, 255, 0.045) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(0, 240, 255, 0.045) 1px, transparent 1px);
-    background-size: 28px 28px;
+      linear-gradient(rgba(var(--sys-accent-rgb), 0.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(var(--sys-accent-rgb), 0.035) 1px, transparent 1px);
+    background-size: 32px 32px;
   }
 
   .hud-scanlines {
     background: repeating-linear-gradient(
       to bottom,
-      rgba(0, 240, 255, 0.022) 0px,
-      rgba(0, 240, 255, 0.022) 1px,
+      rgba(var(--sys-accent-rgb), 0.015) 0px,
+      rgba(var(--sys-accent-rgb), 0.015) 1px,
       transparent 1px,
-      transparent 4px
+      transparent 5px
     );
     pointer-events: none;
   }
 
+  /* Sleek glassmorphic Solo Leveling surface with clean hierarchy */
   .hud-panel {
     position: relative;
-    background: linear-gradient(165deg, rgba(15, 19, 38, 0.9) 0%, rgba(11, 14, 27, 0.94) 55%, rgba(5, 7, 13, 0.97) 100%);
-    border: 1px solid rgba(0, 240, 255, 0.36);
+    background: linear-gradient(
+      155deg,
+      rgba(18, 25, 56, 0.72) 0%,
+      rgba(11, 16, 36, 0.88) 55%,
+      rgba(5, 7, 18, 0.94) 100%
+    );
+    background-color: var(--sys-card);
+    border: 1px solid rgba(var(--sys-accent-rgb), 0.24);
     box-shadow:
-      0 0 24px rgba(0, 240, 255, 0.13),
-      inset 0 0 20px rgba(0, 240, 255, 0.06);
-    backdrop-filter: blur(14px);
+      0 14px 38px rgba(0, 0, 0, 0.45),
+      0 0 24px rgba(var(--sys-accent-rgb), 0.08),
+      inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    backdrop-filter: blur(18px);
   }
 
   .hud-card-navy {
     position: relative;
-    background: linear-gradient(165deg, rgba(18, 24, 50, 0.88) 0%, rgba(11, 14, 27, 0.95) 100%);
-    border: 1px solid rgba(0, 240, 255, 0.28);
-    box-shadow:
-      0 0 16px rgba(0, 240, 255, 0.08),
-      inset 0 0 12px rgba(0, 240, 255, 0.04);
+    background: rgba(5, 7, 18, 0.52);
+    border: 1px solid rgba(var(--sys-accent-rgb), 0.2);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
   }
 
   .hud-panel-shadow {
     position: relative;
-    background: linear-gradient(165deg, rgba(22, 14, 48, 0.9) 0%, rgba(11, 14, 27, 0.96) 100%);
-    border: 1px solid rgba(138, 43, 226, 0.48);
+    background: linear-gradient(
+      155deg,
+      rgba(var(--sys-secondary-rgb), 0.16) 0%,
+      rgba(11, 16, 36, 0.9) 60%,
+      rgba(5, 7, 18, 0.95) 100%
+    );
+    border: 1px solid rgba(var(--sys-secondary-rgb), 0.4);
     box-shadow:
-      0 0 26px rgba(138, 43, 226, 0.22),
-      inset 0 0 18px rgba(138, 43, 226, 0.1);
-    backdrop-filter: blur(14px);
+      0 14px 36px rgba(0, 0, 0, 0.45),
+      0 0 22px rgba(var(--sys-secondary-rgb), 0.16);
+    backdrop-filter: blur(18px);
   }
 
   .hud-panel-danger {
     position: relative;
-    background: linear-gradient(165deg, rgba(36, 10, 24, 0.92) 0%, rgba(14, 7, 14, 0.97) 100%);
-    border: 1px solid rgba(255, 46, 99, 0.55);
-    box-shadow:
-      0 0 26px rgba(255, 46, 99, 0.22),
-      inset 0 0 18px rgba(255, 46, 99, 0.1);
-    backdrop-filter: blur(14px);
+    background: linear-gradient(155deg, rgba(48, 12, 26, 0.88) 0%, rgba(16, 6, 12, 0.96) 100%);
+    border: 1px solid rgba(255, 46, 99, 0.5);
+    box-shadow: 0 0 24px rgba(255, 46, 99, 0.18);
+    backdrop-filter: blur(18px);
   }
 
   .hud-brackets::before,
   .hud-brackets::after {
     content: '';
     position: absolute;
-    width: 13px;
-    height: 13px;
+    width: 10px;
+    height: 10px;
     pointer-events: none;
     z-index: 2;
+    opacity: 0.78;
   }
 
   .hud-brackets::before {
     top: -1px;
     left: -1px;
-    border-top: 2px solid #00F0FF;
-    border-left: 2px solid #00F0FF;
-    box-shadow: -2px -2px 8px rgba(0, 240, 255, 0.35);
+    border-top: 2px solid var(--sys-accent);
+    border-left: 2px solid var(--sys-accent);
   }
 
   .hud-brackets::after {
     bottom: -1px;
     right: -1px;
-    border-bottom: 2px solid #00F0FF;
-    border-right: 2px solid #00F0FF;
-    box-shadow: 2px 2px 8px rgba(0, 240, 255, 0.35);
+    border-bottom: 2px solid var(--sys-accent);
+    border-right: 2px solid var(--sys-accent);
   }
 
   .hud-brackets-shadow::before {
-    border-top-color: #8A2BE2;
-    border-left-color: #8A2BE2;
-    box-shadow: -2px -2px 8px rgba(138, 43, 226, 0.4);
+    border-top-color: var(--sys-secondary);
+    border-left-color: var(--sys-secondary);
   }
 
   .hud-brackets-shadow::after {
-    border-bottom-color: #8A2BE2;
-    border-right-color: #8A2BE2;
-    box-shadow: 2px 2px 8px rgba(138, 43, 226, 0.4);
+    border-bottom-color: var(--sys-secondary);
+    border-right-color: var(--sys-secondary);
   }
 
   .hud-brackets-danger::before {
     border-top-color: #FF2E63;
     border-left-color: #FF2E63;
-    box-shadow: -2px -2px 8px rgba(255, 46, 99, 0.4);
   }
 
   .hud-brackets-danger::after {
     border-bottom-color: #FF2E63;
     border-right-color: #FF2E63;
-    box-shadow: 2px 2px 8px rgba(255, 46, 99, 0.4);
   }
 
   .system-title-glow {
-    text-shadow: 0 0 12px rgba(0, 240, 255, 0.72), 0 0 28px rgba(0, 240, 255, 0.32);
+    text-shadow: 0 0 14px rgba(var(--sys-accent-rgb), 0.55);
   }
 
   .shadow-title-glow {
-    text-shadow: 0 0 14px rgba(138, 43, 226, 0.85), 0 0 32px rgba(138, 43, 226, 0.45);
+    text-shadow: 0 0 16px rgba(var(--sys-secondary-rgb), 0.7);
   }
 
   .hud-divider {
     height: 1px;
-    background: linear-gradient(90deg, transparent 0%, rgba(0, 240, 255, 0.65) 50%, transparent 100%);
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(var(--sys-accent-rgb), 0.5) 50%,
+      transparent 100%
+    );
   }
 
   .pb-safe {
@@ -170,19 +188,15 @@
 }
 
 ::-webkit-scrollbar {
-  width: 5px;
-  height: 5px;
+  width: 4px;
+  height: 4px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #05070D;
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(0, 240, 255, 0.28);
+  background: rgba(var(--sys-accent-rgb), 0.3);
   border-radius: 999px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(0, 240, 255, 0.58);
 }

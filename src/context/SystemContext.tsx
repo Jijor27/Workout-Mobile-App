@@ -21,6 +21,7 @@ import {
   RANK_META,
 } from '../data/questEngine';
 import { ExerciseMediaMeta } from '../data/exerciseMedia';
+import { applyHudTheme } from '../data/themes';
 import {
   ActiveDungeon,
   DailyQuestTask,
@@ -31,6 +32,7 @@ import {
   ScientificProtocol,
   ScreenId,
   SystemAriseState,
+  ThemeId,
 } from '../types/system';
 import { feedbackEngine } from '../utils/feedback';
 
@@ -96,6 +98,7 @@ function createInitialState(): SystemAriseState {
       totalVolumeScore: 0,
       soundEnabled: true,
       hapticsEnabled: true,
+      theme: 'monarch',
     },
     dailyQuest: createInitialDailyQuest(),
     history: [],
@@ -114,6 +117,7 @@ function loadPersistedState(): SystemAriseState {
     }
 
     const today = getTodayDateKey();
+    const safeTheme: ThemeId = parsed.hunter.theme ?? 'monarch';
     if (parsed.dailyQuest.dateKey !== today) {
       const missedYesterday = !parsed.dailyQuest.completed;
       const freshDaily = createInitialDailyQuest(today);
@@ -123,6 +127,7 @@ function loadPersistedState(): SystemAriseState {
         dailyQuest: freshDaily,
         hunter: {
           ...parsed.hunter,
+          theme: safeTheme,
           streakDays: missedYesterday ? 0 : parsed.hunter.streakDays,
         },
         activeScreen: parsed.auth?.authenticated
@@ -135,6 +140,10 @@ function loadPersistedState(): SystemAriseState {
 
     return {
       ...parsed,
+      hunter: {
+        ...parsed.hunter,
+        theme: safeTheme,
+      },
       activeScreen: parsed.auth?.authenticated
         ? parsed.activeScreen === 'auth'
           ? 'calibration'
@@ -177,6 +186,16 @@ interface SystemContextValue {
   togglePenaltyZonePreview: () => void;
   toggleSound: () => void;
   toggleHaptics: () => void;
+  setTheme: (theme: ThemeId) => void;
+  updateProfile: (patch: {
+    codename?: string;
+    email?: string;
+    bio?: string;
+    rank?: HunterRank;
+  }) => void;
+  exportBackupJson: () => string;
+  importBackupJson: (rawJson: string) => { ok: true } | { ok: false; error: string };
+  generateTextReport: () => string;
   resetSystemState: () => void;
 }
 
@@ -194,6 +213,7 @@ export function SystemProvider({ children }: { children: ReactNode }) {
   );
 
   useEffect(() => {
+    applyHudTheme(state.hunter.theme ?? 'monarch');
     feedbackEngine.configure(state.hunter.soundEnabled, state.hunter.hapticsEnabled);
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -651,6 +671,143 @@ export function SystemProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
+  const setTheme = useCallback((theme: ThemeId) => {
+    feedbackEngine.playSelect();
+    applyHudTheme(theme);
+    setState((prev) => ({
+      ...prev,
+      hunter: { ...prev.hunter, theme },
+    }));
+  }, []);
+
+  const updateProfile = useCallback(
+    (patch: {
+      codename?: string;
+      email?: string;
+      bio?: string;
+      rank?: HunterRank;
+    }) => {
+      feedbackEngine.playSystemVerify();
+      setState((prev) => {
+        const nextCodename =
+          patch.codename !== undefined && patch.codename.trim()
+            ? patch.codename.trim().toUpperCase().slice(0, 18)
+            : prev.auth.codename;
+        const nextRank = patch.rank ?? prev.hunter.rank;
+        const nextLevel =
+          patch.rank !== undefined && patch.rank !== prev.hunter.rank
+            ? Math.max(prev.hunter.level, getStartingLevelForRank(patch.rank))
+            : prev.hunter.level;
+
+        return {
+          ...prev,
+          auth: {
+            ...prev.auth,
+            codename: nextCodename,
+            email: patch.email !== undefined ? patch.email.trim() : prev.auth.email,
+            bio: patch.bio !== undefined ? patch.bio.trim().slice(0, 140) : prev.auth.bio,
+            awakeningRank: nextRank,
+          },
+          hunter: {
+            ...prev.hunter,
+            rank: nextRank,
+            level: nextLevel,
+            title: RANK_META[nextRank].title,
+            xpToNext: getXpForNextLevel(nextLevel),
+          },
+        };
+      });
+    },
+    []
+  );
+
+  const exportBackupJson = useCallback((): string => {
+    feedbackEngine.playSystemVerify();
+    return JSON.stringify(
+      {
+        app: 'SYSTEM // ARISE',
+        version: 2,
+        exportedAt: new Date().toISOString(),
+        state: stateRef.current,
+      },
+      null,
+      2
+    );
+  }, []);
+
+  const importBackupJson = useCallback(
+    (rawJson: string): { ok: true } | { ok: false; error: string } => {
+      try {
+        const parsed = JSON.parse(rawJson) as
+          | { state?: SystemAriseState }
+          | SystemAriseState;
+        const candidate =
+          parsed && typeof parsed === 'object' && 'state' in parsed && parsed.state
+            ? parsed.state
+            : (parsed as SystemAriseState);
+
+        if (
+          !candidate ||
+          typeof candidate !== 'object' ||
+          !candidate.hunter ||
+          !candidate.calibration ||
+          !candidate.dailyQuest ||
+          !candidate.auth
+        ) {
+          feedbackEngine.playAlert();
+          return { ok: false, error: 'Invalid SYSTEM // ARISE backup file format.' };
+        }
+
+        const safeTheme: ThemeId = candidate.hunter.theme ?? 'monarch';
+        const restored: SystemAriseState = {
+          ...createInitialState(),
+          ...candidate,
+          hunter: {
+            ...createInitialState().hunter,
+            ...candidate.hunter,
+            theme: safeTheme,
+          },
+          activeScreen: candidate.auth.authenticated ? 'status' : 'auth',
+        };
+
+        applyHudTheme(safeTheme);
+        setState(restored);
+        feedbackEngine.playArise();
+        return { ok: true };
+      } catch {
+        feedbackEngine.playAlert();
+        return { ok: false, error: 'Could not parse JSON backup. Verify file or text.' };
+      }
+    },
+    []
+  );
+
+  const generateTextReport = useCallback((): string => {
+    const cur = stateRef.current;
+    const p = computeScientificProtocol(cur.calibration);
+    const lines = [
+      `=== SYSTEM // ARISE — HUNTER TRAINING REPORT ===`,
+      `Hunter: ${cur.auth.codename} (${cur.hunter.rank}-Rank | LV.${cur.hunter.level})`,
+      `Title: ${cur.hunter.title}`,
+      `Protocol: ${p.summaryLine}`,
+      `Split: ${p.splitTitle} (${cur.calibration.daysPerWeek}d/wk · ${cur.calibration.durationMin}m · ${cur.calibration.environment.toUpperCase()})`,
+      `Biometrics: ${cur.calibration.weightKg} kg · ${cur.calibration.heightCm} cm`,
+      `Radar Stats: STR ${cur.hunter.radarStats.STR} | HYP ${cur.hunter.radarStats.HYP} | CON ${cur.hunter.radarStats.CON} | REC ${cur.hunter.radarStats.REC}`,
+      `Totals: ${cur.hunter.dungeonsCleared} Dungeons | ${cur.hunter.totalSetsCompleted} Sets | ${cur.hunter.streakDays}D Streak`,
+      ``,
+      `Recent Cleared Dungeons:`,
+      ...(cur.history.length > 0
+        ? cur.history
+            .slice(0, 5)
+            .map(
+              (h) =>
+                `- [${h.rank}] ${h.title}: ${h.setsCompleted}/${h.totalSets} sets (${h.completionRate}%) · +${h.xpEarned} XP`
+            )
+        : ['- No cleared dungeons recorded yet.']),
+    ];
+    return lines.join('\n');
+  }, []);
+
   const resetSystemState = useCallback(() => {
     feedbackEngine.playAlert();
     const fresh = createInitialState();
@@ -681,6 +838,11 @@ export function SystemProvider({ children }: { children: ReactNode }) {
     togglePenaltyZonePreview,
     toggleSound,
     toggleHaptics,
+    setTheme,
+    updateProfile,
+    exportBackupJson,
+    importBackupJson,
+    generateTextReport,
     resetSystemState,
   };
 
