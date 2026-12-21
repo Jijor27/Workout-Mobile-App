@@ -1,28 +1,28 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
-  CheckSquare,
+  Check,
   Database,
+  Ghost,
+  Info,
+  LogOut,
   Minus,
-  Pause,
   Play,
   Plus,
-  RotateCcw,
+  SkipForward,
   Sparkles,
-  Square,
   Swords,
   Timer,
-  X,
 } from 'lucide-react';
-import { useSystem } from '../../context/SystemContext';
 import { ExerciseMediaMeta, getExerciseMedia } from '../../data/exerciseMedia';
+import { useSystem } from '../../context/SystemContext';
 import { feedbackEngine } from '../../utils/feedback';
 import { ExerciseArchiveModal } from '../ExerciseArchiveModal';
 import { ExerciseDemoModal } from '../ExerciseDemoModal';
 import {
+  BottomSheet,
   HudFrame,
   SystemBracketButton,
-  SystemExclamationBadge,
 } from '../HudPrimitives';
 
 export function ActiveDungeonScreen() {
@@ -38,99 +38,90 @@ export function ActiveDungeonScreen() {
   } = useSystem();
 
   const dungeon = state.activeDungeon;
+  const [selectedExIndex, setSelectedExIndex] = useState(0);
 
-  const [restSecondsLeft, setRestSecondsLeft] = useState<number>(0);
-  const [restTotalSeconds, setRestTotalSeconds] = useState<number>(75);
-  const [restRunning, setRestRunning] = useState<boolean>(false);
-  const [restCompleteFlash, setRestCompleteFlash] = useState<boolean>(false);
+  // Floating Rest Timer state
+  const [restRemaining, setRestRemaining] = useState(0);
+  const [restTotal, setRestTotal] = useState(60);
+  const [timerActive, setTimerActive] = useState(false);
+
+  const [showArchiveModal, setShowArchiveModal] = useState(false);
+  const [showCueSheet, setShowCueSheet] = useState(false);
   const [demoModal, setDemoModal] = useState<{
     name: string;
-    media: ExerciseMediaMeta;
+    media: ExerciseMediaMeta | null;
   } | null>(null);
-  const [archiveOpen, setArchiveOpen] = useState(false);
-
-  // Keep Android / mobile screen awake during active workout
-  useEffect(() => {
-    if (!dungeon) return;
-    type WakeLockSentinelLike = { release: () => Promise<void> };
-    const nav = navigator as Navigator & {
-      wakeLock?: { request: (type: 'screen') => Promise<WakeLockSentinelLike> };
-    };
-    let sentinel: WakeLockSentinelLike | null = null;
-    if (nav.wakeLock) {
-      void nav.wakeLock
-        .request('screen')
-        .then((s) => {
-          sentinel = s;
-        })
-        .catch(() => undefined);
-    }
-    return () => {
-      if (sentinel) {
-        void sentinel.release().catch(() => undefined);
-      }
-    };
-  }, [dungeon?.id]);
 
   useEffect(() => {
-    if (!restRunning || restSecondsLeft <= 0) return;
-    const id = window.setInterval(() => {
-      setRestSecondsLeft((prev) => {
+    if (!timerActive) return;
+    const interval = window.setInterval(() => {
+      setRestRemaining((prev) => {
         if (prev <= 1) {
-          setRestRunning(false);
-          setRestCompleteFlash(true);
+          setTimerActive(false);
           feedbackEngine.playTimerDone();
-          window.setTimeout(() => setRestCompleteFlash(false), 3800);
           return 0;
         }
         return prev - 1;
       });
     }, 1000);
-    return () => window.clearInterval(id);
-  }, [restRunning, restSecondsLeft]);
+    return () => window.clearInterval(interval);
+  }, [timerActive]);
 
-  function startRest(seconds: number) {
-    setRestCompleteFlash(false);
-    setRestTotalSeconds(seconds);
-    setRestSecondsLeft(seconds);
-    setRestRunning(true);
-  }
+  // Clamp exercise index if exercises list shrinks/changes
+  useEffect(() => {
+    if (!dungeon) {
+      setSelectedExIndex(0);
+      setTimerActive(false);
+      setRestRemaining(0);
+      return;
+    }
+    if (selectedExIndex >= dungeon.exercises.length) {
+      setSelectedExIndex(Math.max(0, dungeon.exercises.length - 1));
+    }
+  }, [dungeon, selectedExIndex]);
 
   if (!dungeon) {
-    const firstDay = state.questPlan?.days[0];
+    const days = state.questPlan?.days ?? [];
     return (
       <motion.div
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
-        className="pt-6 pb-8"
+        className="py-6 space-y-5"
       >
-        <HudFrame showCrest className="p-6 pt-8 text-center space-y-4">
-          <div className="inline-flex items-center gap-2">
-            <SystemExclamationBadge />
-            <span className="font-display text-sm font-bold tracking-[0.14em] text-white">
-              READY TO TRAIN
-            </span>
+        <HudFrame className="p-5 space-y-4 text-center">
+          <div className="w-14 h-14 mx-auto rounded-2xl border border-cyan-500/30 bg-[#00F0FF]/10 flex items-center justify-center">
+            <Swords className="w-7 h-7 text-[#00F0FF]" />
           </div>
-          <p className="text-sm text-slate-300 max-w-xs mx-auto">
-            Launch your next Gate Day to track sets, reps, RIR, and rest intervals with demo
-            videos.
-          </p>
+          <div className="space-y-1">
+            <div className="font-mono text-[10px] tracking-[0.2em] text-[#00F0FF] uppercase">
+              DUNGEON FOCUS MODE
+            </div>
+            <h2 className="font-display text-xl font-black text-white">
+              NO GATE CURRENTLY OPEN
+            </h2>
+            <p className="font-mono text-xs text-slate-400">
+              Select a calibrated training day to enter distraction-free Focus Mode.
+            </p>
+          </div>
 
-          <div className="space-y-2.5 max-w-xs mx-auto pt-1">
-            {firstDay && (
-              <SystemBracketButton onClick={() => startDungeonDay(firstDay.dayNumber)}>
-                <Swords className="w-4 h-4" />
-                <span>START DAY {firstDay.dayNumber}: {firstDay.title.toUpperCase()}</span>
-              </SystemBracketButton>
-            )}
-            <button
-              type="button"
-              onClick={() => setActiveScreen('quest')}
-              className="w-full py-2.5 font-mono text-xs tracking-wider uppercase border border-white/15 hover:border-white/30 text-slate-300 hover:text-white rounded-xl"
+          {days[0] && (
+            <SystemBracketButton
+              size="lg"
+              variant="cyan"
+              onClick={() => startDungeonDay(days[0].dayNumber)}
             >
-              Choose Split Day
-            </button>
-          </div>
+              <Swords className="w-4 h-4" />
+              <span>START DAY 01 · {days[0].title}</span>
+            </SystemBracketButton>
+          )}
+
+          <button
+            type="button"
+            onClick={() => setActiveScreen('quests')}
+            className="w-full min-h-[48px] rounded-xl border border-white/10 bg-black/40 font-mono text-xs text-slate-300 hover:text-white"
+          >
+            BROWSE ALL DAYS IN QUESTS →
+          </button>
         </HudFrame>
       </motion.div>
     );
@@ -141,315 +132,351 @@ export function ActiveDungeonScreen() {
     (acc, ex) => acc + ex.sets.filter((s) => s.completed).length,
     0
   );
-  const syncProgress100 = Math.round((completedSets / Math.max(1, totalSets)) * 100);
-  const timerPct =
-    restTotalSeconds > 0 ? Math.round((restSecondsLeft / restTotalSeconds) * 100) : 0;
+
+  const currentEx = dungeon.exercises[selectedExIndex] ?? dungeon.exercises[0];
+  const shadowPr = currentEx ? state.personalRecords[currentEx.id] : undefined;
+
+  function handleToggleSet(exId: string, setNumber: number) {
+    const res = toggleDungeonSet(exId, setNumber);
+    if (res.completed) {
+      setRestTotal(res.restSeconds);
+      setRestRemaining(res.restSeconds);
+      setTimerActive(true);
+    }
+  }
+
+  function formatTimer(sec: number): string {
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  }
+
+  const restPct =
+    restTotal > 0 ? Math.round(((restTotal - restRemaining) / restTotal) * 100) : 0;
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 10 }}
+      initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.24 }}
-      className="pt-5 pb-10 space-y-4"
+      className="space-y-5 py-2 pb-28"
     >
-      {/* Clean Dungeon Header + Sync Progress */}
-      <HudFrame showCrest className="p-5 pt-7 space-y-3.5">
-        <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0">
-            <div
-              className="font-mono text-[10px] tracking-[0.14em] uppercase truncate"
-              style={{ color: 'var(--sys-accent)' }}
-            >
-              {dungeon.headerTitle}
-            </div>
-            <h1 className="font-display text-lg font-extrabold text-white truncate mt-0.5">
-              DAY {dungeon.dayNumber}: {dungeon.questTitle}
-            </h1>
+      {/* Compact Dungeon Header */}
+      <div className="flex items-center justify-between gap-2">
+        <div className="min-w-0">
+          <div className="font-mono text-[10px] tracking-[0.18em] text-[#00F0FF] uppercase truncate">
+            BOSS: {dungeon.bossName}
           </div>
+          <h1 className="font-display text-base font-black text-white truncate">
+            {dungeon.questTitle}
+          </h1>
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => {
+              feedbackEngine.playClick();
+              setShowArchiveModal(true);
+            }}
+            aria-label="Add exercise from archive"
+            className="min-w-[48px] min-h-[48px] px-3 rounded-xl border border-cyan-500/25 bg-[#0B1120]/90 inline-flex items-center gap-1.5 font-mono text-xs text-[#00F0FF]"
+          >
+            <Database className="w-4 h-4" />
+            <span>+</span>
+          </button>
 
           <button
             type="button"
             onClick={retreatDungeon}
-            title="Exit Workout"
-            className="p-1.5 border border-white/15 hover:border-rose-400/60 text-slate-400 hover:text-rose-300 rounded-lg shrink-0"
+            aria-label="Retreat from dungeon"
+            className="min-w-[48px] min-h-[48px] rounded-xl border border-white/10 bg-[#0B1120]/90 flex items-center justify-center text-slate-400 hover:text-[#FF2E63]"
           >
-            <X className="w-4 h-4" />
+            <LogOut className="w-4 h-4" />
           </button>
         </div>
+      </div>
 
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between text-xs font-mono">
-            <span className="text-slate-400">
-              {completedSets}/{totalSets} SETS · +{dungeon.xpReward} XP
-            </span>
-            <span className="font-bold" style={{ color: 'var(--sys-accent)' }}>
-              [ {syncProgress100} / 100 ]
-            </span>
-          </div>
-          <div className="h-2 bg-black/50 rounded-full overflow-hidden">
-            <motion.div
-              animate={{ width: `${syncProgress100}%` }}
-              transition={{ duration: 0.3 }}
-              className="h-full rounded-full"
-              style={{
-                background: 'linear-gradient(90deg, var(--sys-accent), var(--sys-secondary))',
-              }}
-            />
-          </div>
+      {/* Overall Dungeon Set Progress */}
+      <div className="space-y-1.5">
+        <div className="flex justify-between font-mono text-[11px]">
+          <span className="text-slate-400">DUNGEON SYNC</span>
+          <span className="text-[#00F0FF] font-bold">
+            {completedSets} / {totalSets} SETS CLEARED
+          </span>
         </div>
-      </HudFrame>
-
-      {/* Compact Live Rest Timer */}
-      <HudFrame
-        variant={restCompleteFlash ? 'violet' : 'cyan'}
-        className="px-4 py-3 flex items-center justify-between gap-3"
-      >
-        <div className="flex items-center gap-3 min-w-0">
-          <Timer
-            className={`w-5 h-5 shrink-0 ${restRunning ? 'animate-pulse' : ''}`}
-            style={{ color: restCompleteFlash ? 'var(--sys-secondary)' : 'var(--sys-accent)' }}
-          />
-          <div className="min-w-0">
-            <div className="font-mono text-[10px] text-slate-400 uppercase">
-              {restCompleteFlash ? 'REST COMPLETE — NEXT SET' : 'REST TIMER'}
-            </div>
-            <div className="font-mono text-xl font-extrabold text-white leading-tight">
-              {Math.floor(restSecondsLeft / 60)}:
-              {String(restSecondsLeft % 60).padStart(2, '0')}
-            </div>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-1.5 shrink-0">
-          {restSecondsLeft > 0 ? (
-            <>
-              <button
-                type="button"
-                onClick={() => {
-                  feedbackEngine.playClick();
-                  setRestSecondsLeft((s) => s + 15);
-                  setRestTotalSeconds((t) => Math.max(t, restSecondsLeft + 15));
-                }}
-                className="px-2.5 py-1.5 text-[11px] font-mono border border-white/15 bg-white/5 text-white rounded-lg"
-              >
-                +15s
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  feedbackEngine.playClick();
-                  setRestRunning((r) => !r);
-                }}
-                className="p-2 border border-white/15 bg-white/5 text-white rounded-lg"
-              >
-                {restRunning ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  feedbackEngine.playClick();
-                  setRestRunning(false);
-                  setRestSecondsLeft(0);
-                }}
-                className="p-2 border border-white/10 text-slate-400 hover:text-white rounded-lg"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-              </button>
-            </>
-          ) : (
-            [45, 60, 90].map((sec) => (
-              <button
-                key={sec}
-                type="button"
-                onClick={() => {
-                  feedbackEngine.playSelect();
-                  startRest(sec);
-                }}
-                className="px-2.5 py-1.5 text-[11px] font-mono border border-white/10 hover:border-white/30 bg-black/35 text-slate-300 hover:text-white rounded-lg"
-              >
-                {sec}s
-              </button>
-            ))
-          )}
-        </div>
-      </HudFrame>
-
-      {restSecondsLeft > 0 && (
-        <div className="h-1 bg-white/5 rounded-full overflow-hidden -mt-2">
-          <div
-            className="h-full transition-all duration-700"
-            style={{
-              width: `${timerPct}%`,
-              background: 'linear-gradient(90deg, var(--sys-accent), var(--sys-secondary))',
-            }}
+        <div className="h-2 w-full rounded-full bg-white/10 overflow-hidden">
+          <motion.div
+            animate={{ width: `${Math.round((completedSets / Math.max(1, totalSets)) * 100)}%` }}
+            className="h-full rounded-full bg-gradient-to-r from-[#00F0FF] to-[#8A2BE2]"
           />
         </div>
-      )}
+      </div>
 
-      {/* Spacious Exercise Cards */}
-      <div className="space-y-4">
-        {dungeon.exercises.map((exercise) => {
-          const exDone = exercise.sets.filter((s) => s.completed).length;
-          const allExDone = exDone === exercise.sets.length;
-          const media = exercise.customMedia ?? getExerciseMedia(exercise.id, exercise.mediaKey);
-
+      {/* Exercise Switcher Pills */}
+      <div className="flex gap-2 overflow-x-auto pb-1">
+        {dungeon.exercises.map((ex, idx) => {
+          const allDone = ex.sets.every((s) => s.completed);
+          const active = idx === selectedExIndex;
           return (
-            <HudFrame
-              key={exercise.id}
-              variant={allExDone ? 'violet' : 'cyan'}
-              className="p-4 space-y-3"
+            <button
+              key={ex.id}
+              type="button"
+              onClick={() => {
+                feedbackEngine.playSelect();
+                setSelectedExIndex(idx);
+              }}
+              className={`min-h-[48px] px-3.5 rounded-xl border shrink-0 inline-flex items-center gap-2 font-mono text-xs font-bold transition-all ${
+                active
+                  ? 'border-[#00F0FF] bg-[#00F0FF]/18 text-white shadow-[0_0_16px_rgba(0,240,255,0.2)]'
+                  : allDone
+                  ? 'border-emerald-400/40 bg-emerald-500/10 text-emerald-300'
+                  : 'border-white/10 bg-[#0B1120]/90 text-slate-400 hover:text-white'
+              }`}
             >
-              <div className="flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3 min-w-0">
-                  {media && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        feedbackEngine.playSelect();
-                        setDemoModal({ name: exercise.name, media });
-                      }}
-                      className="relative w-12 h-12 rounded-lg overflow-hidden border border-white/15 bg-black shrink-0"
-                    >
-                      <img
-                        src={media.imageUrl}
-                        alt={exercise.name}
-                        loading="lazy"
-                        className="w-full h-full object-cover"
-                      />
-                      <span className="absolute inset-0 bg-black/30 flex items-center justify-center">
-                        <Play className="w-3.5 h-3.5" style={{ color: 'var(--sys-accent)' }} />
-                      </span>
-                    </button>
-                  )}
-
-                  <div className="min-w-0">
-                    <h2 className="font-display text-sm font-bold text-white truncate">
-                      {exercise.name}
-                    </h2>
-                    <div className="font-mono text-[11px] text-slate-400 truncate">
-                      {exercise.repRange} reps · RPE {exercise.targetRpe} · RIR {exercise.targetRir}
-                    </div>
-                  </div>
-                </div>
-
-                <span
-                  className="font-mono text-xs font-bold shrink-0"
-                  style={{ color: allExDone ? 'var(--sys-secondary)' : 'var(--sys-accent)' }}
-                >
-                  {exDone}/{exercise.sets.length}
-                </span>
-              </div>
-
-              {/* Clean Set Rows */}
-              <div className="space-y-2">
-                {exercise.sets.map((setItem) => (
-                  <div
-                    key={setItem.setNumber}
-                    style={
-                      setItem.completed
-                        ? {
-                            borderColor: 'var(--sys-accent)',
-                            backgroundColor: 'rgba(var(--sys-accent-rgb), 0.12)',
-                          }
-                        : undefined
-                    }
-                    className={`flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border transition-all ${
-                      setItem.completed ? '' : 'border-white/10 bg-black/35'
-                    }`}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const res = toggleDungeonSet(exercise.id, setItem.setNumber);
-                        if (res.completed) startRest(res.restSeconds);
-                      }}
-                      className="flex items-center gap-2.5 text-left min-w-0 flex-1"
-                    >
-                      {setItem.completed ? (
-                        <CheckSquare
-                          className="w-5 h-5 shrink-0"
-                          style={{ color: 'var(--sys-accent)' }}
-                        />
-                      ) : (
-                        <Square className="w-5 h-5 text-slate-500 shrink-0" />
-                      )}
-
-                      <div className="font-mono text-xs text-white truncate">
-                        Set {setItem.setNumber}:{' '}
-                        <span className="font-bold">{setItem.completedReps} Reps</span>{' '}
-                        <span style={{ color: 'var(--sys-accent)' }}>
-                          {setItem.completed ? '| Complete' : `· ${setItem.loadLabel}`}
-                        </span>
-                      </div>
-                    </button>
-
-                    <div className="flex items-center gap-1 shrink-0">
-                      <button
-                        type="button"
-                        disabled={setItem.completed}
-                        onClick={() => {
-                          feedbackEngine.playClick();
-                          updateDungeonSetValues(exercise.id, setItem.setNumber, {
-                            completedReps: setItem.completedReps - 1,
-                          });
-                        }}
-                        aria-label="Decrease reps"
-                        className="p-1.5 border border-white/10 bg-white/5 text-slate-300 disabled:opacity-35 rounded-lg"
-                      >
-                        <Minus className="w-3 h-3" />
-                      </button>
-                      <button
-                        type="button"
-                        disabled={setItem.completed}
-                        onClick={() => {
-                          feedbackEngine.playClick();
-                          updateDungeonSetValues(exercise.id, setItem.setNumber, {
-                            completedReps: setItem.completedReps + 1,
-                          });
-                        }}
-                        aria-label="Increase reps"
-                        className="p-1.5 border border-white/10 bg-white/5 text-slate-300 disabled:opacity-35 rounded-lg"
-                      >
-                        <Plus className="w-3 h-3" />
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </HudFrame>
+              <span>0{idx + 1}</span>
+              {allDone && <Check className="w-3.5 h-3.5" />}
+            </button>
           );
         })}
       </div>
 
-      {/* Add Bonus Movement + Complete Workout */}
-      <div className="space-y-3 pt-1">
-        <button
-          type="button"
-          onClick={() => {
-            feedbackEngine.playClick();
-            setArchiveOpen(true);
-          }}
-          className="w-full py-2.5 px-4 border border-white/15 bg-white/5 hover:border-white/30 text-slate-200 font-mono text-xs tracking-wider uppercase rounded-xl inline-flex items-center justify-center gap-2 transition-colors"
-        >
-          <Database className="w-3.5 h-3.5" style={{ color: 'var(--sys-accent)' }} />
-          <span>+ Add Movement From Video Archive</span>
-        </button>
+      {/* FOCUS MODE: Single Exercise Card */}
+      {currentEx && (
+        <HudFrame className="p-4 sm:p-5 space-y-4">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <div className="font-mono text-[10px] tracking-[0.18em] text-[#00F0FF] uppercase">
+                {currentEx.primaryMuscles.join(' / ')} · {currentEx.equipmentLabel}
+              </div>
+              <h2 className="font-display text-xl font-black text-white mt-0.5 leading-tight">
+                {currentEx.name}
+              </h2>
+            </div>
 
-        <SystemBracketButton
-          type="button"
-          variant="violet"
-          disabled={completedSets === 0}
-          onClick={finishDungeon}
-        >
-          <Sparkles className="w-4 h-4" />
-          <span>
-            {completedSets === 0
-              ? 'COMPLETE AT LEAST 1 SET'
-              : `ARISE / FINISH DUNGEON (${syncProgress100}%)`}
-          </span>
-        </SystemBracketButton>
-      </div>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  feedbackEngine.playClick();
+                  setShowCueSheet(true);
+                }}
+                aria-label="Form cue and overload rule"
+                className="min-w-[48px] min-h-[48px] rounded-xl border border-white/10 bg-black/40 flex items-center justify-center text-slate-300 hover:text-white"
+              >
+                <Info className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  feedbackEngine.playSelect();
+                  setDemoModal({
+                    name: currentEx.name,
+                    media:
+                      currentEx.customMedia ??
+                      getExerciseMedia(currentEx.id, currentEx.mediaKey),
+                  });
+                }}
+                aria-label="Play form video"
+                className="min-h-[48px] px-3.5 rounded-xl border border-cyan-500/35 bg-[#00F0FF]/10 text-[#00F0FF] inline-flex items-center gap-1.5 font-mono text-xs font-bold"
+              >
+                <Play className="w-3.5 h-3.5" />
+                <span>DEMO</span>
+              </button>
+            </div>
+          </div>
 
+          {/* Shadow Ghost Previous PR Target Banner */}
+          <div className="p-3.5 rounded-xl border border-[#8A2BE2]/40 bg-[#8A2BE2]/12 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <Ghost className="w-4 h-4 text-[#D8B4FE] shrink-0" />
+              <div className="font-mono text-xs text-slate-200 truncate">
+                {shadowPr ? (
+                  <>
+                    <span className="text-[#D8B4FE] font-bold">SHADOW GHOST PR: </span>
+                    {shadowPr.bestReps} REPS @{' '}
+                    {shadowPr.bestLoadKg > 0 ? `${shadowPr.bestLoadKg} KG` : 'BW'}
+                  </>
+                ) : (
+                  <>
+                    <span className="text-[#D8B4FE] font-bold">GHOST TARGET: </span>
+                    {currentEx.repRange} REPS · RIR {currentEx.targetRir}
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Large 52px Set Completion Rows */}
+          <div className="space-y-3">
+            {currentEx.sets.map((s) => (
+              <div
+                key={s.setNumber}
+                className={`p-3 rounded-xl border transition-all space-y-3 ${
+                  s.completed
+                    ? 'border-[#00F0FF]/55 bg-[#00F0FF]/10'
+                    : 'border-white/10 bg-[#05070D]/75'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-display text-xs font-extrabold text-white tracking-wider">
+                    SET 0{s.setNumber}
+                  </span>
+
+                  {/* Load & Reps Adjusters */}
+                  <div className="flex items-center gap-2">
+                    <div className="flex items-center rounded-xl border border-white/10 bg-black/50">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          feedbackEngine.playClick();
+                          updateDungeonSetValues(currentEx.id, s.setNumber, {
+                            loadKg: Math.max(0, s.loadKg - 2),
+                          });
+                        }}
+                        aria-label="Decrease load"
+                        className="min-w-[40px] min-h-[48px] flex items-center justify-center text-slate-400 hover:text-white"
+                      >
+                        <Minus className="w-3.5 h-3.5" />
+                      </button>
+                      <span className="font-mono text-xs font-bold text-slate-200 px-1.5">
+                        {s.loadLabel}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          feedbackEngine.playClick();
+                          updateDungeonSetValues(currentEx.id, s.setNumber, {
+                            loadKg: s.loadKg + 2,
+                          });
+                        }}
+                        aria-label="Increase load"
+                        className="min-w-[40px] min-h-[48px] flex items-center justify-center text-slate-400 hover:text-white"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+
+                    <div className="flex items-center rounded-xl border border-white/10 bg-black/50">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          feedbackEngine.playClick();
+                          updateDungeonSetValues(currentEx.id, s.setNumber, {
+                            completedReps: s.completedReps - 1,
+                          });
+                        }}
+                        aria-label="Decrease reps"
+                        className="min-w-[40px] min-h-[48px] flex items-center justify-center text-slate-400 hover:text-white"
+                      >
+                        <Minus className="w-3.5 h-3.5" />
+                      </button>
+                      <span className="font-mono text-xs font-bold text-white px-2">
+                        {s.completedReps}R
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          feedbackEngine.playClick();
+                          updateDungeonSetValues(currentEx.id, s.setNumber, {
+                            completedReps: s.completedReps + 1,
+                          });
+                        }}
+                        aria-label="Increase reps"
+                        className="min-w-[40px] min-h-[48px] flex items-center justify-center text-slate-400 hover:text-white"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Large 52px Set Completion Button */}
+                <button
+                  type="button"
+                  onClick={() => handleToggleSet(currentEx.id, s.setNumber)}
+                  className={`w-full min-h-[52px] rounded-xl border font-display text-xs font-extrabold tracking-[0.16em] uppercase inline-flex items-center justify-center gap-2 transition-all ${
+                    s.completed
+                      ? 'border-[#00F0FF] bg-[#00F0FF] text-[#05070D] shadow-[0_0_20px_rgba(0,240,255,0.4)]'
+                      : 'border-cyan-500/35 bg-[#00F0FF]/10 text-[#00F0FF] hover:bg-[#00F0FF]/20'
+                  }`}
+                >
+                  <Check className="w-4 h-4 stroke-[3]" />
+                  <span>{s.completed ? 'SET CLEARED' : `LOG SET 0${s.setNumber}`}</span>
+                </button>
+              </div>
+            ))}
+          </div>
+        </HudFrame>
+      )}
+
+      {/* Finish Dungeon CTA */}
+      <SystemBracketButton
+        size="lg"
+        variant="violet"
+        disabled={completedSets === 0}
+        onClick={() => finishDungeon()}
+      >
+        <Sparkles className="w-4 h-4" />
+        <span>ARISE // FINISH DUNGEON</span>
+      </SystemBracketButton>
+
+      {/* Floating Bottom Rest Timer Bar */}
+      {(timerActive || restRemaining > 0) && (
+        <div className="fixed bottom-[84px] inset-x-0 z-30 px-4 pointer-events-none">
+          <div className="max-w-md mx-auto pointer-events-auto rounded-2xl border border-[#00F0FF]/50 bg-[#0B1120]/95 backdrop-blur-xl p-3 shadow-[0_0_28px_rgba(0,240,255,0.22)] space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Timer className="w-4 h-4 text-[#00F0FF] animate-pulse" />
+                <span className="font-mono text-xs text-slate-300">REST TIMER</span>
+                <span className="font-mono text-lg font-black text-[#00F0FF]">
+                  {formatTimer(restRemaining)}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setRestRemaining((v) => Math.max(5, v - 15))}
+                  className="min-h-[48px] px-3 rounded-xl border border-white/10 bg-black/50 font-mono text-xs text-slate-200"
+                >
+                  -15s
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRestRemaining((v) => v + 15);
+                    setRestTotal((t) => t + 15);
+                  }}
+                  className="min-h-[48px] px-3 rounded-xl border border-white/10 bg-black/50 font-mono text-xs text-slate-200"
+                >
+                  +15s
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    feedbackEngine.playClick();
+                    setTimerActive(false);
+                    setRestRemaining(0);
+                  }}
+                  aria-label="Skip rest timer"
+                  className="min-w-[48px] min-h-[48px] rounded-xl border border-[#00F0FF]/40 bg-[#00F0FF]/15 flex items-center justify-center text-[#00F0FF]"
+                >
+                  <SkipForward className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+
+            <div className="h-1 rounded-full bg-white/10 overflow-hidden">
+              <div
+                className="h-full bg-[#00F0FF] transition-all duration-300"
+                style={{ width: `${restPct}%` }}
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modals & Sheets */}
       {demoModal && (
         <ExerciseDemoModal
           exerciseName={demoModal.name}
@@ -459,13 +486,41 @@ export function ActiveDungeonScreen() {
       )}
 
       <ExerciseArchiveModal
-        isOpen={archiveOpen}
-        onClose={() => setArchiveOpen(false)}
+        isOpen={showArchiveModal}
+        onClose={() => setShowArchiveModal(false)}
         onAddExercise={(meta) => {
           addExerciseToActiveDungeon(meta);
-          setArchiveOpen(false);
+          setShowArchiveModal(false);
         }}
       />
+
+      <BottomSheet
+        isOpen={showCueSheet && Boolean(currentEx)}
+        onClose={() => setShowCueSheet(false)}
+        eyebrow="EXECUTION GUIDE"
+        title={currentEx?.name ?? ''}
+      >
+        {currentEx && (
+          <div className="space-y-3">
+            <div className="p-4 rounded-xl border border-cyan-500/20 bg-black/40 space-y-1">
+              <div className="font-display text-xs font-bold text-[#00F0FF]">
+                COACHING CUE
+              </div>
+              <p className="font-mono text-xs text-slate-200 leading-relaxed">
+                {currentEx.formCue}
+              </p>
+            </div>
+            <div className="p-4 rounded-xl border border-white/10 bg-black/40 space-y-1">
+              <div className="font-display text-xs font-bold text-slate-300">
+                PROGRESSION TARGET
+              </div>
+              <p className="font-mono text-xs text-slate-400 leading-relaxed">
+                {currentEx.progressionRule}
+              </p>
+            </div>
+          </div>
+        )}
+      </BottomSheet>
     </motion.div>
   );
 }

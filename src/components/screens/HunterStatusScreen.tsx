@@ -1,381 +1,277 @@
+import { useState } from 'react';
 import { motion } from 'framer-motion';
 import {
-  CheckSquare,
-  Droplets,
+  AlertTriangle,
+  Award,
+  Check,
   Flame,
-  Moon,
-  ShieldAlert,
-  Square,
+  Home,
+  Info,
+  Building2,
+  Swords,
 } from 'lucide-react';
-import { RANK_LADDER, RANK_META } from '../../data/questEngine';
 import { useSystem } from '../../context/SystemContext';
-import { RadarStats } from '../../types/system';
-import { HudFrame, SystemBracketButton } from '../HudPrimitives';
-
-function StatsRadarChart({ stats }: { stats: RadarStats }) {
-  const cx = 110;
-  const cy = 110;
-  const maxR = 72;
-
-  const toPoint = (angleDeg: number, value: number) => {
-    const rad = ((angleDeg - 90) * Math.PI) / 180;
-    const r = (Math.max(10, Math.min(100, value)) / 100) * maxR;
-    return {
-      x: Number((cx + r * Math.cos(rad)).toFixed(1)),
-      y: Number((cy + r * Math.sin(rad)).toFixed(1)),
-    };
-  };
-
-  const ringLevels = [33, 66, 100];
-  const pStr = toPoint(0, stats.STR);
-  const pHyp = toPoint(90, stats.HYP);
-  const pCon = toPoint(180, stats.CON);
-  const pRec = toPoint(270, stats.REC);
-
-  const polygonPoints = `${pStr.x},${pStr.y} ${pHyp.x},${pHyp.y} ${pCon.x},${pCon.y} ${pRec.x},${pRec.y}`;
-
-  return (
-    <div className="flex flex-col items-center">
-      <svg
-        viewBox="0 0 220 220"
-        className="w-52 h-52 overflow-visible"
-        role="img"
-        aria-label={`Hunter stats radar: STR ${stats.STR}, HYP ${stats.HYP}, CON ${stats.CON}, REC ${stats.REC}`}
-      >
-        {ringLevels.map((lvl) => {
-          const top = toPoint(0, lvl);
-          const right = toPoint(90, lvl);
-          const bottom = toPoint(180, lvl);
-          const left = toPoint(270, lvl);
-          return (
-            <polygon
-              key={lvl}
-              points={`${top.x},${top.y} ${right.x},${right.y} ${bottom.x},${bottom.y} ${left.x},${left.y}`}
-              fill="none"
-              stroke="rgba(255,255,255,0.12)"
-              strokeWidth="1"
-            />
-          );
-        })}
-
-        <line x1={cx} y1={cy - maxR} x2={cx} y2={cy + maxR} stroke="rgba(255,255,255,0.1)" />
-        <line x1={cx - maxR} y1={cy} x2={cx + maxR} y2={cy} stroke="rgba(255,255,255,0.1)" />
-
-        <motion.polygon
-          initial={{ opacity: 0.4, scale: 0.85 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.4 }}
-          points={polygonPoints}
-          fill="rgba(var(--sys-accent-rgb), 0.24)"
-          stroke="var(--sys-accent)"
-          strokeWidth="2"
-          style={{
-            transformOrigin: `${cx}px ${cy}px`,
-            filter: 'drop-shadow(0 0 10px rgba(var(--sys-accent-rgb), 0.5))',
-          }}
-        />
-
-        {[pStr, pHyp, pCon, pRec].map((pt, idx) => (
-          <circle
-            key={idx}
-            cx={pt.x}
-            cy={pt.y}
-            r="3.5"
-            fill="#FFFFFF"
-            stroke="var(--sys-accent)"
-            strokeWidth="2"
-          />
-        ))}
-
-        <text x={cx} y={14} textAnchor="middle" className="fill-white font-display text-[11px] font-bold">
-          STR {stats.STR}
-        </text>
-        <text x={200} y={cy + 4} textAnchor="middle" className="fill-white font-display text-[11px] font-bold">
-          HYP {stats.HYP}
-        </text>
-        <text x={cx} y={206} textAnchor="middle" className="fill-white font-display text-[11px] font-bold">
-          CON {stats.CON}
-        </text>
-        <text x={20} y={cy + 4} textAnchor="middle" className="fill-white font-display text-[11px] font-bold">
-          REC {stats.REC}
-        </text>
-      </svg>
-    </div>
-  );
-}
+import { feedbackEngine } from '../../utils/feedback';
+import {
+  BottomSheet,
+  HudFrame,
+  SystemBracketButton,
+} from '../HudPrimitives';
 
 export function HunterStatusScreen() {
   const {
     state,
+    protocol,
+    startDungeonDay,
     incrementDailyTask,
     claimDailyQuestReward,
-    togglePenaltyZonePreview,
+    setActiveScreen,
   } = useSystem();
 
-  const { hunter, auth, dailyQuest } = state;
-  const xpPct = Math.min(100, Math.round((hunter.xp / Math.max(1, hunter.xpToNext)) * 100));
+  const [showPenaltySheet, setShowPenaltySheet] = useState(false);
+
+  const xpRatio = Math.min(100, Math.round((state.hunter.xp / state.hunter.xpToNext) * 100));
+  const days = state.questPlan?.days ?? [];
+  const nextDayIndex = days.length > 0 ? state.hunter.dungeonsCleared % days.length : 0;
+  const todaysDay = days[nextDayIndex];
+
+  const completedTasks = state.dailyQuest.tasks.filter((t) => t.current >= t.target).length;
+  const isHome = state.calibration.environment === 'home';
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 10 }}
+      initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.24 }}
-      className="pt-5 pb-10 space-y-5"
+      className="space-y-5 py-2"
     >
-      {/* HERO HUNTER CARD (Inspired by Solo Leveling character dossier UI) */}
-      <HudFrame showCrest className="p-5 pt-7 space-y-5">
-        <div className="flex items-start justify-between gap-4">
-          <div className="min-w-0 space-y-1.5">
-            <div className="flex items-baseline gap-2.5">
-              <span
-                className="font-display text-3xl font-black italic leading-none system-title-glow"
-                style={{ color: 'var(--sys-accent)' }}
-              >
-                {hunter.rank}
-              </span>
-              <span className="font-mono text-[11px] tracking-[0.2em] text-slate-400 uppercase">
-                RANK
-              </span>
+      {/* Compact Top Rank / XP Bar */}
+      <HudFrame className="p-4 space-y-3">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div
+              className="w-11 h-11 rounded-xl border border-cyan-500/35 bg-[#00F0FF]/10 flex items-center justify-center font-display text-lg font-black text-[#00F0FF] shrink-0"
+              style={{ boxShadow: '0 0 16px rgba(0,240,255,0.2)' }}
+            >
+              {state.hunter.rank}
             </div>
-            <div className="text-xs font-hud text-slate-300">
-              {hunter.title} · {RANK_META[hunter.rank].label}
-            </div>
-            <h1 className="font-display text-xl font-extrabold text-white tracking-wider truncate">
-              {auth.codename}
-            </h1>
-            {auth.bio && (
-              <p className="text-xs text-slate-400 leading-relaxed line-clamp-2">{auth.bio}</p>
-            )}
-          </div>
-
-          {/* Right Vertical Diamond Telemetry Rail */}
-          <div className="shrink-0 pl-3 border-l border-white/10 space-y-2 text-right font-mono text-[11px]">
-            {[
-              ['LEVEL', String(hunter.level).padStart(2, '0')],
-              ['STREAK', `${hunter.streakDays}D`],
-              ['GATES', String(hunter.dungeonsCleared)],
-              ['SETS', String(hunter.totalSetsCompleted)],
-            ].map(([label, val]) => (
-              <div key={label} className="flex items-center justify-end gap-2">
-                <span className="text-slate-400">{label}</span>
-                <span className="text-white font-bold">{val}</span>
-                <span
-                  className="w-1.5 h-1.5 rotate-45"
-                  style={{ backgroundColor: 'var(--sys-accent)' }}
-                />
+            <div className="min-w-0">
+              <div className="font-display text-sm font-black text-white truncate">
+                {state.auth.codename}
               </div>
-            ))}
+              <div className="font-mono text-[11px] text-slate-400">
+                LV.{state.hunter.level} · {state.hunter.title}
+              </div>
+            </div>
           </div>
-        </div>
 
-        {/* EXP Bar */}
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between font-mono text-[11px]">
-            <span style={{ color: 'var(--sys-accent)' }}>EXP PROGRESSION</span>
-            <span className="text-slate-300">
-              {hunter.xp} / {hunter.xpToNext} ({xpPct}%)
+          <div className="px-3 py-1.5 rounded-xl border border-white/10 bg-black/40 flex items-center gap-1.5 shrink-0">
+            <Flame className="w-3.5 h-3.5 text-[#00F0FF]" />
+            <span className="font-mono text-xs font-bold text-white">
+              {state.hunter.streakDays}D
             </span>
           </div>
-          <div className="h-2 bg-black/50 rounded-full overflow-hidden">
+        </div>
+
+        <div className="space-y-1">
+          <div className="h-2 w-full rounded-full bg-white/10 overflow-hidden">
             <motion.div
-              initial={{ width: 0 }}
-              animate={{ width: `${xpPct}%` }}
-              transition={{ duration: 0.55 }}
-              className="h-full rounded-full"
-              style={{
-                background: 'linear-gradient(90deg, var(--sys-accent), var(--sys-secondary))',
-              }}
+              animate={{ width: `${xpRatio}%` }}
+              transition={{ duration: 0.45 }}
+              className="h-full rounded-full bg-gradient-to-r from-[#00F0FF] to-[#8A2BE2]"
             />
           </div>
+          <div className="flex justify-between font-mono text-[10px] text-slate-400">
+            <span>EXP PROGRESS</span>
+            <span>
+              {state.hunter.xp} / {state.hunter.xpToNext}
+            </span>
+          </div>
         </div>
+      </HudFrame>
 
-        {/* Rank Ladder E -> S */}
-        <div className="grid grid-cols-6 gap-1.5">
-          {RANK_LADDER.map((r) => {
-            const current = r === hunter.rank;
-            return (
-              <div
-                key={r}
-                style={
-                  current
-                    ? {
-                        borderColor: 'var(--sys-accent)',
-                        backgroundColor: 'rgba(var(--sys-accent-rgb), 0.18)',
-                        color: '#FFFFFF',
-                      }
-                    : undefined
-                }
-                className={`py-1.5 text-center font-display text-[11px] font-bold rounded-lg border ${
-                  current ? '' : 'border-white/10 bg-black/30 text-slate-500'
-                }`}
-              >
-                {r}
+      {/* Penalty Warning Banner (only shown if triggered) */}
+      {state.dailyQuest.penaltyZoneActive && (
+        <HudFrame variant="crimson" className="p-4 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <AlertTriangle className="w-5 h-5 text-[#FF2E63] shrink-0" />
+            <div>
+              <div className="font-display text-xs font-extrabold text-[#FF85A5] uppercase">
+                PENALTY ZONE ACTIVE
               </div>
-            );
-          })}
-        </div>
-      </HudFrame>
-
-      {/* RADAR CHART */}
-      <HudFrame className="p-5">
-        <div className="flex items-center justify-between mb-2">
-          <div>
-            <div
-              className="font-mono text-[10px] tracking-[0.2em] uppercase"
-              style={{ color: 'var(--sys-accent)' }}
-            >
-              STATUS MATRIX
+              <p className="font-mono text-[11px] text-slate-300">
+                Clear all 4 daily tasks today to clear penalty.
+              </p>
             </div>
-            <h2 className="font-display text-sm font-bold text-white">
-              STR · HYP · CON · REC
-            </h2>
           </div>
-          <Flame className="w-4 h-4" style={{ color: 'var(--sys-accent)' }} />
-        </div>
-        <StatsRadarChart stats={hunter.radarStats} />
-      </HudFrame>
+        </HudFrame>
+      )}
 
-      {/* ACTIVE DAILY QUESTS CHECKLIST */}
+      {/* 1 Large Hero Card: Today's Prioritized Home Workout */}
       <HudFrame className="p-5 space-y-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <div
-              className="font-mono text-[10px] tracking-[0.2em] uppercase"
-              style={{ color: 'var(--sys-accent)' }}
-            >
-              DAILY QUESTS
-            </div>
-            <h2 className="font-display text-sm font-bold text-white">
-              STRENGTHENING CHECKLIST
-            </h2>
-          </div>
-          <span className="font-mono text-xs font-bold" style={{ color: 'var(--sys-accent)' }}>
-            {dailyQuest.tasks.filter((t) => t.current >= t.target).length}/{dailyQuest.tasks.length}
+        <div className="flex items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-1.5 font-mono text-[10px] tracking-[0.18em] text-[#00F0FF] uppercase">
+            {isHome ? <Home className="w-3.5 h-3.5" /> : <Building2 className="w-3.5 h-3.5" />}
+            {isHome ? 'HOME PRIORITY GATE' : 'GYM ARENA GATE'}
+          </span>
+          <span className="font-mono text-[11px] text-slate-400">
+            {protocol.splitTitle}
           </span>
         </div>
 
-        <div className="space-y-2.5">
-          {dailyQuest.tasks.map((task) => {
-            const done = task.current >= task.target;
-            const pct = Math.min(100, Math.round((task.current / task.target) * 100));
-            return (
-              <div
-                key={task.id}
-                className="p-3 rounded-xl border border-white/10 bg-black/35 space-y-2"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <button
-                    type="button"
-                    disabled={dailyQuest.rewardClaimed}
-                    onClick={() => incrementDailyTask(task.id, done ? 0 : task.target)}
-                    className="flex items-center gap-2.5 text-left min-w-0 flex-1"
-                  >
-                    {done ? (
-                      <CheckSquare
-                        className="w-4 h-4 shrink-0"
-                        style={{ color: 'var(--sys-accent)' }}
-                      />
-                    ) : (
-                      <Square className="w-4 h-4 text-slate-500 shrink-0" />
-                    )}
-                    <span className="font-hud text-sm font-bold text-white truncate flex items-center gap-1.5">
-                      {task.id === 'hydration' && (
-                        <Droplets className="w-3.5 h-3.5" style={{ color: 'var(--sys-accent)' }} />
-                      )}
-                      {task.id === 'sleep' && (
-                        <Moon className="w-3.5 h-3.5" style={{ color: 'var(--sys-secondary)' }} />
-                      )}
-                      {task.label}
-                    </span>
-                  </button>
-
-                  <div className="flex items-center gap-2 shrink-0">
-                    <span className="font-mono text-xs text-slate-300">
-                      [{task.current}/{task.target}
-                      {task.category === 'recovery' ? ` ${task.unit}` : ''}]
-                    </span>
-                    {!done && !dailyQuest.rewardClaimed && (
-                      <button
-                        type="button"
-                        onClick={() => incrementDailyTask(task.id)}
-                        style={{
-                          borderColor: 'rgba(var(--sys-accent-rgb), 0.5)',
-                          color: 'var(--sys-accent)',
-                        }}
-                        className="px-2 py-0.5 text-[10px] font-mono border bg-white/5 rounded-md"
-                      >
-                        +{task.step}
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                <div className="h-1.5 bg-white/5 rounded-full overflow-hidden">
-                  <div
-                    className="h-full rounded-full transition-all duration-300"
-                    style={{
-                      width: `${pct}%`,
-                      background: done
-                        ? 'linear-gradient(90deg, var(--sys-accent), #10B981)'
-                        : 'var(--sys-accent)',
-                    }}
-                  />
-                </div>
-              </div>
-            );
-          })}
-        </div>
-
-        {dailyQuest.rewardClaimed ? (
-          <div className="py-2.5 rounded-xl border border-emerald-400/40 bg-emerald-500/10 text-center font-display text-xs tracking-wider text-emerald-300">
-            DAILY REWARD CLAIMED
-          </div>
+        {state.activeDungeon ? (
+          <>
+            <div>
+              <h2 className="font-display text-xl font-black text-white">
+                {state.activeDungeon.questTitle}
+              </h2>
+              <p className="font-mono text-xs text-slate-400 mt-1">
+                Active session in progress · Boss: {state.activeDungeon.bossName}
+              </p>
+            </div>
+            <SystemBracketButton
+              size="lg"
+              variant="violet"
+              onClick={() => setActiveScreen('dungeon')}
+            >
+              <Swords className="w-4 h-4" />
+              <span>RESUME ACTIVE DUNGEON</span>
+            </SystemBracketButton>
+          </>
+        ) : todaysDay ? (
+          <>
+            <div>
+              <h2 className="font-display text-xl font-black text-white">
+                DAY {String(todaysDay.dayNumber).padStart(2, '0')} · {todaysDay.title}
+              </h2>
+              <p className="font-mono text-xs text-slate-400 mt-1">
+                {todaysDay.totalSets} Working Sets · ~{todaysDay.estimatedMinutes} min ·{' '}
+                {todaysDay.focusLabel}
+              </p>
+            </div>
+            <SystemBracketButton
+              size="lg"
+              variant="cyan"
+              onClick={() => startDungeonDay(todaysDay.dayNumber)}
+            >
+              <Swords className="w-4 h-4" />
+              <span>ENTER DUNGEON</span>
+            </SystemBracketButton>
+          </>
         ) : (
           <SystemBracketButton
-            type="button"
-            disabled={!dailyQuest.completed}
-            onClick={claimDailyQuestReward}
+            size="lg"
+            variant="cyan"
+            onClick={() => setActiveScreen('quests')}
           >
-            <span>
-              {dailyQuest.completed ? 'CLAIM DAILY REWARD' : 'COMPLETE ALL DAILY QUESTS'}
-            </span>
+            <span>VIEW QUEST PLAN</span>
           </SystemBracketButton>
         )}
       </HudFrame>
 
-      {/* Subtle Failure Penalty Zone Warning Notice */}
-      <HudFrame
-        variant={dailyQuest.penaltyZoneActive ? 'crimson' : 'violet'}
-        className="p-4 flex items-start gap-3"
-      >
-        <ShieldAlert
-          className="w-5 h-5 shrink-0 mt-0.5"
-          style={{
-            color: dailyQuest.penaltyZoneActive ? '#FF2E63' : 'var(--sys-secondary)',
-          }}
-        />
-        <div className="min-w-0 flex-1 space-y-1.5">
-          <div className="font-display text-xs font-bold tracking-wider text-white uppercase">
-            {dailyQuest.penaltyZoneActive
-              ? '[!] PENALTY ZONE ACTIVE'
-              : 'PENALTY ZONE WARNING'}
+      {/* Clean 4-Item Daily Quests Checklist */}
+      <HudFrame className="p-4 sm:p-5 space-y-4">
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <div className="font-display text-sm font-extrabold text-white tracking-wider">
+              DAILY QUESTS
+            </div>
+            <div className="font-mono text-[11px] text-slate-400">
+              {completedTasks} / {state.dailyQuest.tasks.length} Conditioning Goals
+            </div>
           </div>
-          <p className="text-xs text-slate-300 leading-relaxed">
-            {dailyQuest.penaltyZoneActive
-              ? 'Finish all Daily Quests above immediately to exit the Penalty Zone.'
-              : 'Incomplete Daily Quests trigger the Penalty Zone conditioning protocol at reset.'}
-          </p>
-          {!dailyQuest.rewardClaimed && (
-            <button
-              type="button"
-              onClick={togglePenaltyZonePreview}
-              className="text-[11px] font-mono underline text-slate-400 hover:text-white"
-            >
-              {dailyQuest.penaltyZoneActive ? 'Dismiss test' : 'Preview penalty alert'}
-            </button>
-          )}
+
+          <button
+            type="button"
+            onClick={() => {
+              feedbackEngine.playClick();
+              setShowPenaltySheet(true);
+            }}
+            aria-label="Daily quest rules"
+            className="min-w-[48px] min-h-[48px] rounded-xl border border-white/10 bg-white/[0.03] flex items-center justify-center text-slate-400 hover:text-white"
+          >
+            <Info className="w-4 h-4" />
+          </button>
         </div>
+
+        <div className="space-y-2.5">
+          {state.dailyQuest.tasks.map((task) => {
+            const done = task.current >= task.target;
+            return (
+              <button
+                key={task.id}
+                type="button"
+                disabled={state.dailyQuest.rewardClaimed}
+                onClick={() => incrementDailyTask(task.id)}
+                className={`w-full min-h-[56px] px-4 py-3 rounded-xl border flex items-center justify-between gap-3 text-left transition-all ${
+                  done
+                    ? 'border-[#00F0FF]/50 bg-[#00F0FF]/10 text-white'
+                    : 'border-white/10 bg-black/40 text-slate-200 hover:border-cyan-500/35'
+                }`}
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <div
+                    className={`w-7 h-7 rounded-lg border flex items-center justify-center shrink-0 transition-colors ${
+                      done
+                        ? 'border-[#00F0FF] bg-[#00F0FF] text-[#05070D]'
+                        : 'border-slate-600 bg-black/50 text-transparent'
+                    }`}
+                  >
+                    <Check className="w-4 h-4 stroke-[3]" />
+                  </div>
+                  <div className="min-w-0">
+                    <div
+                      className={`font-display text-xs font-bold tracking-wider truncate ${
+                        done ? 'line-through text-slate-300' : 'text-white'
+                      }`}
+                    >
+                      {task.label}
+                    </div>
+                    <div className="font-mono text-[10px] text-slate-400">
+                      Tap to log +{task.step} {task.unit}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="font-mono text-xs font-extrabold shrink-0 text-right">
+                  <span className={done ? 'text-[#00F0FF]' : 'text-white'}>
+                    {task.current}
+                  </span>
+                  <span className="text-slate-500">
+                    {' '}
+                    / {task.target} {task.unit}
+                  </span>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+
+        {state.dailyQuest.completed && !state.dailyQuest.rewardClaimed && (
+          <SystemBracketButton size="lg" variant="violet" onClick={claimDailyQuestReward}>
+            <Award className="w-4 h-4" />
+            <span>CLAIM DAILY REWARD (+XP)</span>
+          </SystemBracketButton>
+        )}
+
+        {state.dailyQuest.rewardClaimed && (
+          <div className="min-h-[48px] px-4 rounded-xl border border-emerald-400/30 bg-emerald-500/10 flex items-center justify-center font-mono text-xs font-bold text-emerald-300">
+            DAILY CONDITIONING COMPLETE · STREAK SECURED
+          </div>
+        )}
       </HudFrame>
+
+      <BottomSheet
+        isOpen={showPenaltySheet}
+        onClose={() => setShowPenaltySheet(false)}
+        eyebrow="SYSTEM REGULATION"
+        title="Daily Conditioning & Penalty"
+      >
+        <p className="font-mono text-xs text-slate-300 leading-relaxed">
+          Completing all 4 Daily Quests (Push-ups, Squats, Sit-ups, and 3L Hydration)
+          awards bonus Hunter EXP, raises your consistency streak, and increases CON/REC
+          stats. Missing a full calendar day activates a Penalty Notice until cleared.
+        </p>
+      </BottomSheet>
     </motion.div>
   );
 }

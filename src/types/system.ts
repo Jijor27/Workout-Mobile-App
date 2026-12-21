@@ -2,7 +2,21 @@ export type HunterRank = 'E' | 'D' | 'C' | 'B' | 'A' | 'S';
 
 export type ThemeId = 'monarch' | 'dancer' | 'cyan' | 'crimson';
 
-export type ScreenId = 'auth' | 'calibration' | 'quest' | 'dungeon' | 'status' | 'settings';
+export type ScreenId =
+  | 'splash'
+  | 'auth'
+  | 'onboarding_1'
+  | 'onboarding_2'
+  | 'calibration_reveal'
+  | 'paywall'
+  | 'status'
+  | 'quests'
+  | 'dungeon'
+  | 'quest_cleared'
+  | 'lab'
+  | 'hunter';
+
+export type TabScreenId = 'status' | 'quests' | 'dungeon' | 'lab' | 'hunter';
 
 export type WeightUnit = 'KG' | 'LBS';
 export type HeightUnit = 'CM' | 'IN';
@@ -23,8 +37,31 @@ export type MuscleGroup =
   | 'Arms'
   | 'Core';
 
+export type RecoveryLevel = 'ready' | 'stimulated' | 'fatigued';
+
+export interface MuscleRecoveryEntry {
+  level: RecoveryLevel;
+  setsLast7Days: number;
+  lastTrainedAt: string | null;
+}
+
+export interface PersonalRecordEntry {
+  exerciseId: string;
+  exerciseName: string;
+  bestReps: number;
+  bestLoadKg: number;
+  achievedAt: string;
+}
+
+export interface SubscriptionState {
+  isPro: boolean;
+  plan: 'free' | 'monthly' | 'annual';
+  trialStartedAt: string | null;
+}
+
 export interface HunterAuth {
   authenticated: boolean;
+  onboardingCompleted: boolean;
   codename: string;
   email: string;
   awakeningRank: HunterRank;
@@ -170,7 +207,7 @@ export interface ActiveDungeon {
 }
 
 export interface DailyQuestTask {
-  id: 'pushups' | 'squats' | 'situps' | 'hydration' | 'sleep';
+  id: 'pushups' | 'squats' | 'situps' | 'hydration';
   label: string;
   category: 'conditioning' | 'recovery';
   unit: string;
@@ -188,6 +225,12 @@ export interface DailyQuestState {
   penaltyZoneActive: boolean;
 }
 
+export interface MacroCheckIn {
+  dateKey: string;
+  proteinLoggedGrams: number;
+  caloriesLogged: number;
+}
+
 export interface DungeonHistoryEntry {
   id: string;
   completedAt: string;
@@ -199,15 +242,20 @@ export interface DungeonHistoryEntry {
   totalSets: number;
   xpEarned: number;
   completionRate: number;
+  newPrCount?: number;
 }
 
 export interface SystemAriseState {
   auth: HunterAuth;
+  subscription: SubscriptionState;
   calibration: PlayerCalibration;
   questPlan: GeneratedQuestPlan | null;
   activeDungeon: ActiveDungeon | null;
   hunter: HunterProfile;
   dailyQuest: DailyQuestState;
+  macroCheckIn: MacroCheckIn;
+  muscleRecovery: Record<MuscleGroup, MuscleRecoveryEntry>;
+  personalRecords: Record<string, PersonalRecordEntry>;
   history: DungeonHistoryEntry[];
   activeScreen: ScreenId;
 }

@@ -1,5 +1,7 @@
 import { ButtonHTMLAttributes, ReactNode } from 'react';
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
+import { X } from 'lucide-react';
+import { feedbackEngine } from '../utils/feedback';
 
 export function TripleCrystalCrest({
   variant = 'cyan',
@@ -98,26 +100,40 @@ export function SystemExclamationBadge({
   );
 }
 
+/**
+ * Standard cards render minimal 1px translucent borders (`hud-panel`).
+ * Ornate triple-crystal crest + corner brackets are applied ONLY when `showCrest` or `ornate` is true.
+ */
 export function HudFrame({
   children,
   variant = 'cyan',
   showCrest = false,
+  ornate = false,
   className = '',
 }: {
   children: ReactNode;
   variant?: 'cyan' | 'violet' | 'crimson';
   showCrest?: boolean;
+  ornate?: boolean;
   className?: string;
 }) {
+  const useOrnate = showCrest || ornate;
+
   const panelClass =
     variant === 'violet'
-      ? 'hud-panel-shadow hud-brackets hud-brackets-shadow'
+      ? useOrnate
+        ? 'hud-panel-shadow hud-brackets hud-brackets-shadow'
+        : 'hud-panel-shadow'
       : variant === 'crimson'
-      ? 'hud-panel-danger hud-brackets hud-brackets-danger'
-      : 'hud-panel hud-brackets';
+      ? useOrnate
+        ? 'hud-panel-danger hud-brackets hud-brackets-danger'
+        : 'hud-panel-danger'
+      : useOrnate
+      ? 'hud-panel-ornate hud-brackets'
+      : 'hud-panel';
 
   return (
-    <div className={`${panelClass} rounded-xl ${className}`}>
+    <div className={`${panelClass} rounded-2xl ${className}`}>
       {showCrest && (
         <div className="absolute -top-[14px] left-1/2 -translate-x-1/2 z-10">
           <TripleCrystalCrest variant={variant} />
@@ -132,12 +148,14 @@ interface SystemBracketButtonProps extends ButtonHTMLAttributes<HTMLButtonElemen
   variant?: 'cyan' | 'violet' | 'crimson';
   children: ReactNode;
   fullWidth?: boolean;
+  size?: 'md' | 'lg';
 }
 
 export function SystemBracketButton({
   variant = 'cyan',
   children,
   fullWidth = true,
+  size = 'md',
   className = '',
   disabled,
   ...rest
@@ -161,8 +179,8 @@ export function SystemBracketButton({
       : {
           borderColor: 'var(--sys-accent)',
           background:
-            'linear-gradient(135deg, rgba(var(--sys-accent-rgb), 0.25), rgba(var(--sys-secondary-rgb), 0.22))',
-          boxShadow: '0 8px 26px rgba(var(--sys-accent-rgb), 0.26)',
+            'linear-gradient(135deg, rgba(var(--sys-accent-rgb), 0.22), rgba(var(--sys-secondary-rgb), 0.22))',
+          boxShadow: '0 8px 26px rgba(var(--sys-accent-rgb), 0.24)',
           color: '#FFFFFF',
         };
 
@@ -174,7 +192,9 @@ export function SystemBracketButton({
       <button
         disabled={disabled}
         style={disabled ? undefined : activeStyle}
-        className={`group relative overflow-hidden border px-5 py-3.5 font-display font-bold tracking-[0.16em] uppercase text-xs sm:text-sm rounded-xl transition-all ${
+        className={`group relative overflow-hidden border px-5 ${
+          size === 'lg' ? 'min-h-[52px] py-3.5' : 'min-h-[48px] py-3'
+        } font-display font-bold tracking-[0.14em] uppercase text-xs sm:text-sm rounded-xl transition-all ${
           fullWidth ? 'w-full' : ''
         } ${
           disabled
@@ -194,6 +214,81 @@ export function SystemBracketButton({
   );
 }
 
+/**
+ * Clean slide-up BottomSheet for secondary scientific info, form cues, and settings modals.
+ */
+export function BottomSheet({
+  isOpen,
+  onClose,
+  title,
+  eyebrow,
+  children,
+}: {
+  isOpen: boolean;
+  onClose: () => void;
+  title: string;
+  eyebrow?: string;
+  children: ReactNode;
+}) {
+  return (
+    <AnimatePresence>
+      {isOpen && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          onClick={() => {
+            feedbackEngine.playClick();
+            onClose();
+          }}
+          className="fixed inset-0 z-50 flex items-end justify-center bg-[#05070D]/80 backdrop-blur-md p-0 sm:p-4"
+        >
+          <motion.div
+            initial={{ y: '100%' }}
+            animate={{ y: 0 }}
+            exit={{ y: '100%' }}
+            transition={{ type: 'spring', damping: 28, stiffness: 320 }}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-t-3xl sm:rounded-3xl border border-cyan-500/25 bg-[#0B1120] p-5 pb-safe max-h-[85vh] overflow-y-auto shadow-2xl"
+          >
+            <div className="w-10 h-1 bg-white/20 rounded-full mx-auto mb-4" />
+
+            <div className="flex items-center justify-between gap-3 pb-4 border-b border-white/10">
+              <div className="min-w-0">
+                {eyebrow && (
+                  <div
+                    className="font-mono text-[10px] tracking-[0.2em] uppercase"
+                    style={{ color: 'var(--sys-accent)' }}
+                  >
+                    {eyebrow}
+                  </div>
+                )}
+                <h3 className="font-display text-base font-extrabold text-white truncate mt-0.5">
+                  {title}
+                </h3>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  feedbackEngine.playClick();
+                  onClose();
+                }}
+                aria-label="Close sheet"
+                className="min-w-[48px] min-h-[48px] flex items-center justify-center rounded-xl border border-white/15 bg-white/5 text-slate-300 hover:text-white"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="pt-4 space-y-4">{children}</div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
+
 const PARTICLES = [
   { left: '12%', top: '78%', size: 2.5, delay: '0s', duration: '9s', secondary: false },
   { left: '28%', top: '64%', size: 2, delay: '1.8s', duration: '11s', secondary: true },
@@ -209,12 +304,12 @@ export function HudAmbientBackdrop() {
 
       <div
         className="absolute -top-24 -left-20 w-80 h-80 rounded-full blur-[110px] animate-wisp-drift"
-        style={{ backgroundColor: 'rgba(var(--sys-accent-rgb), 0.16)' }}
+        style={{ backgroundColor: 'rgba(var(--sys-accent-rgb), 0.14)' }}
       />
       <div
         className="absolute top-1/3 -right-24 w-80 h-80 rounded-full blur-[110px] animate-wisp-drift"
         style={{
-          backgroundColor: 'rgba(var(--sys-secondary-rgb), 0.18)',
+          backgroundColor: 'rgba(var(--sys-secondary-rgb), 0.16)',
           animationDelay: '3s',
         }}
       />

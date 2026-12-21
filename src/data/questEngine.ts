@@ -1171,16 +1171,6 @@ export function createInitialDailyQuest(dateKey = getTodayDateKey()): DailyQuest
       step: 1,
       statBoost: 'REC',
     },
-    {
-      id: 'sleep',
-      label: 'Deep Recovery Sleep',
-      category: 'recovery',
-      unit: 'hrs',
-      current: 0,
-      target: 8,
-      step: 8,
-      statBoost: 'REC',
-    },
   ];
 
   return {

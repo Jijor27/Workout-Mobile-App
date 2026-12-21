@@ -1,9 +1,10 @@
-import { ThemeId } from '../types/system';
+import { HunterRank, ThemeId } from '../types/system';
 
 export interface HudThemePreset {
   id: ThemeId;
   name: string;
   subtitle: string;
+  requiredRank: HunterRank;
   bgVoid: string;
   bgCard: string;
   bgSurface: string;
@@ -14,12 +15,26 @@ export interface HudThemePreset {
 }
 
 export const HUD_THEMES: Record<ThemeId, HudThemePreset> = {
+  cyan: {
+    id: 'cyan',
+    name: 'System Cyan',
+    subtitle: 'Free E-Rank Standard',
+    requiredRank: 'E',
+    bgVoid: '#05070D',
+    bgCard: '#0B1120',
+    bgSurface: '#0F182D',
+    accent: '#00F0FF',
+    accentSecondary: '#8A2BE2',
+    accentMuted: '#1F314F',
+    swatchGradient: 'linear-gradient(135deg, #00F0FF 0%, #8A2BE2 100%)',
+  },
   monarch: {
     id: 'monarch',
     name: 'Shadow Monarch',
-    subtitle: 'Midnight Indigo & Violet Aura',
+    subtitle: 'C-Rank or Monarch Pass',
+    requiredRank: 'C',
     bgVoid: '#050712',
-    bgCard: '#0B1024',
+    bgCard: '#0B1120',
     bgSurface: '#121938',
     accent: '#4F9EFF',
     accentSecondary: '#8A2BE2',
@@ -29,7 +44,8 @@ export const HUD_THEMES: Record<ThemeId, HudThemePreset> = {
   dancer: {
     id: 'dancer',
     name: 'Cha Hae-In Gold',
-    subtitle: 'Obsidian & Radiant Gold',
+    subtitle: 'B-Rank or Monarch Pass',
+    requiredRank: 'B',
     bgVoid: '#0A0804',
     bgCard: '#141008',
     bgSurface: '#1E180C',
@@ -38,22 +54,11 @@ export const HUD_THEMES: Record<ThemeId, HudThemePreset> = {
     accentMuted: '#4A3A1E',
     swatchGradient: 'linear-gradient(135deg, #F59E0B 0%, #FEF08A 100%)',
   },
-  cyan: {
-    id: 'cyan',
-    name: 'System Cyan',
-    subtitle: 'Classic Electric System HUD',
-    bgVoid: '#05070D',
-    bgCard: '#0B0E1B',
-    bgSurface: '#0F162B',
-    accent: '#00F0FF',
-    accentSecondary: '#8A2BE2',
-    accentMuted: '#223456',
-    swatchGradient: 'linear-gradient(135deg, #00F0FF 0%, #1E6BFF 100%)',
-  },
   crimson: {
     id: 'crimson',
     name: 'Red Gate',
-    subtitle: 'Crimson Raid & Violet Ember',
+    subtitle: 'A-Rank or Monarch Pass',
+    requiredRank: 'A',
     bgVoid: '#0C0508',
     bgCard: '#160A10',
     bgSurface: '#22101A',
@@ -65,11 +70,30 @@ export const HUD_THEMES: Record<ThemeId, HudThemePreset> = {
 };
 
 export const THEME_LIST: HudThemePreset[] = [
+  HUD_THEMES.cyan,
   HUD_THEMES.monarch,
   HUD_THEMES.dancer,
-  HUD_THEMES.cyan,
   HUD_THEMES.crimson,
 ];
+
+const RANK_INDEX: Record<HunterRank, number> = {
+  E: 0,
+  D: 1,
+  C: 2,
+  B: 3,
+  A: 4,
+  S: 5,
+};
+
+export function isThemeUnlocked(
+  themeId: ThemeId,
+  hunterRank: HunterRank,
+  isPro: boolean
+): boolean {
+  if (isPro) return true;
+  const preset = HUD_THEMES[themeId];
+  return RANK_INDEX[hunterRank] >= RANK_INDEX[preset.requiredRank];
+}
 
 function hexToRgbTuple(hex: string): string {
   const clean = hex.replace('#', '');

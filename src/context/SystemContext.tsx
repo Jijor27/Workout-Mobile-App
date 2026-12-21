@@ -20,13 +20,19 @@ import {
   getXpForNextLevel,
   RANK_META,
 } from '../data/questEngine';
+import {
+  applyDungeonToRecovery,
+  createInitialMuscleRecovery,
+  refreshMuscleRecoveryByTime,
+} from '../data/fitnessMetrics';
 import { ExerciseMediaMeta } from '../data/exerciseMedia';
-import { applyHudTheme } from '../data/themes';
+import { applyHudTheme, isThemeUnlocked } from '../data/themes';
 import {
   ActiveDungeon,
   DailyQuestTask,
   DungeonHistoryEntry,
   HunterRank,
+  PersonalRecordEntry,
   PlayerCalibration,
   RadarStatKey,
   ScientificProtocol,
@@ -40,6 +46,7 @@ const STORAGE_KEY = 'system_arise_state_v1';
 
 export interface DungeonRewardSummary {
   dungeonTitle: string;
+  questTitle: string;
   xpEarned: number;
   setsCompleted: number;
   totalSets: number;
@@ -50,6 +57,8 @@ export interface DungeonRewardSummary {
   newLevel: number;
   leveledUp: boolean;
   rankedUp: boolean;
+  newPrCount: number;
+  prHighlights: string[];
   statGains: Record<RadarStatKey, number>;
 }
 
@@ -73,14 +82,21 @@ function createInitialState(): SystemAriseState {
   const initialPlan = generateQuestPlan(defaultCalibration);
   const startLevel = 1;
   const startRank = getRankForLevel(startLevel);
+  const today = getTodayDateKey();
 
   return {
     auth: {
       authenticated: false,
+      onboardingCompleted: false,
       codename: 'PLAYER-01',
       email: '',
       awakeningRank: 'E',
       awakenedAt: null,
+    },
+    subscription: {
+      isPro: false,
+      plan: 'free',
+      trialStartedAt: null,
     },
     calibration: defaultCalibration,
     questPlan: initialPlan,
@@ -98,60 +114,101 @@ function createInitialState(): SystemAriseState {
       totalVolumeScore: 0,
       soundEnabled: true,
       hapticsEnabled: true,
-      theme: 'monarch',
+      theme: 'cyan',
     },
-    dailyQuest: createInitialDailyQuest(),
+    dailyQuest: createInitialDailyQuest(today),
+    macroCheckIn: {
+      dateKey: today,
+      proteinLoggedGrams: 0,
+      caloriesLogged: 0,
+    },
+    muscleRecovery: createInitialMuscleRecovery(),
+    personalRecords: {},
     history: [],
-    activeScreen: 'auth',
+    activeScreen: 'splash',
   };
+}
+
+function migrateDailyTasks(rawTasks: DailyQuestTask[] | undefined, today: string): DailyQuestTask[] {
+  const base = createInitialDailyQuest(today).tasks;
+  if (!Array.isArray(rawTasks)) return base;
+  return base.map((template) => {
+    const match = rawTasks.find((t) => t.id === template.id);
+    if (!match) return template;
+    return {
+      ...template,
+      current: Math.min(template.target, Math.max(0, Number(match.current) || 0)),
+    };
+  });
 }
 
 function loadPersistedState(): SystemAriseState {
   if (typeof window === 'undefined') return createInitialState();
+  const defaults = createInitialState();
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return createInitialState();
-    const parsed = JSON.parse(raw) as SystemAriseState;
+    if (!raw) return defaults;
+    const parsed = JSON.parse(raw) as Partial<SystemAriseState>;
     if (!parsed || !parsed.calibration || !parsed.hunter || !parsed.dailyQuest) {
-      return createInitialState();
+      return defaults;
     }
 
     const today = getTodayDateKey();
-    const safeTheme: ThemeId = parsed.hunter.theme ?? 'monarch';
-    if (parsed.dailyQuest.dateKey !== today) {
-      const missedYesterday = !parsed.dailyQuest.completed;
-      const freshDaily = createInitialDailyQuest(today);
-      freshDaily.penaltyZoneActive = missedYesterday;
-      return {
-        ...parsed,
-        dailyQuest: freshDaily,
-        hunter: {
-          ...parsed.hunter,
-          theme: safeTheme,
-          streakDays: missedYesterday ? 0 : parsed.hunter.streakDays,
-        },
-        activeScreen: parsed.auth?.authenticated
-          ? parsed.activeScreen === 'auth'
-            ? 'calibration'
-            : parsed.activeScreen
-          : 'auth',
-      };
-    }
+    const safeTheme: ThemeId = parsed.hunter.theme ?? 'cyan';
+    const isLegacyCompleted = Boolean(
+      parsed.auth?.authenticated &&
+        (parsed.auth?.onboardingCompleted || parsed.calibration?.calibratedAt)
+    );
+
+    const isNewDay = parsed.dailyQuest.dateKey !== today;
+    const missedYesterday = isNewDay && !parsed.dailyQuest.completed;
+    const freshDaily = isNewDay
+      ? {
+          ...createInitialDailyQuest(today),
+          penaltyZoneActive: missedYesterday,
+        }
+      : {
+          ...parsed.dailyQuest,
+          tasks: migrateDailyTasks(parsed.dailyQuest.tasks, today),
+        };
+
+    const safeMacro =
+      parsed.macroCheckIn && parsed.macroCheckIn.dateKey === today
+        ? parsed.macroCheckIn
+        : { dateKey: today, proteinLoggedGrams: 0, caloriesLogged: 0 };
+
+    const safeRecovery = refreshMuscleRecoveryByTime(
+      parsed.muscleRecovery ?? defaults.muscleRecovery
+    );
 
     return {
+      ...defaults,
       ...parsed,
+      auth: {
+        ...defaults.auth,
+        ...parsed.auth,
+        onboardingCompleted: parsed.auth?.onboardingCompleted ?? isLegacyCompleted,
+      },
+      subscription: {
+        ...defaults.subscription,
+        ...parsed.subscription,
+      },
       hunter: {
+        ...defaults.hunter,
         ...parsed.hunter,
         theme: safeTheme,
+        streakDays: missedYesterday ? 0 : parsed.hunter.streakDays,
       },
-      activeScreen: parsed.auth?.authenticated
-        ? parsed.activeScreen === 'auth'
-          ? 'calibration'
-          : parsed.activeScreen
-        : 'auth',
+      dailyQuest: freshDaily,
+      macroCheckIn: safeMacro,
+      muscleRecovery: safeRecovery,
+      personalRecords: parsed.personalRecords ?? {},
+      history: Array.isArray(parsed.history) ? parsed.history : [],
+      // Always start cold launch on SplashScreen for clean commercial flow
+      activeScreen: 'splash',
     };
   } catch {
-    return createInitialState();
+    return defaults;
   }
 }
 
@@ -161,13 +218,21 @@ interface SystemContextValue {
   lastRewardSummary: DungeonRewardSummary | null;
   clearRewardSummary: () => void;
   setActiveScreen: (screen: ScreenId) => void;
+  finishSplash: () => void;
   awakenHunter: (payload: {
     codenameOrEmail: string;
     awakeningRank: HunterRank;
   }) => void;
+  instantGuestAwakening: () => void;
   lockToAuthScreen: () => void;
   updateCalibration: (patch: Partial<PlayerCalibration>) => void;
-  generateAndOpenQuest: () => void;
+  completeOnboardingStep1: () => void;
+  completeOnboardingStep2: () => void;
+  continueFromReveal: () => void;
+  activateMonarchPass: (plan: 'monthly' | 'annual') => void;
+  continueFreeRank: () => void;
+  openPaywall: () => void;
+  openCalibrationFlow: () => void;
   startDungeonDay: (dayNumber: number) => void;
   toggleDungeonSet: (exerciseId: string, setNumber: number) => {
     completed: boolean;
@@ -184,9 +249,11 @@ interface SystemContextValue {
   incrementDailyTask: (taskId: DailyQuestTask['id'], overrideValue?: number) => void;
   claimDailyQuestReward: () => void;
   togglePenaltyZonePreview: () => void;
+  logMacroIntake: (delta: { proteinGrams?: number; calories?: number }) => void;
+  resetMacroCheckIn: () => void;
   toggleSound: () => void;
   toggleHaptics: () => void;
-  setTheme: (theme: ThemeId) => void;
+  setTheme: (theme: ThemeId) => boolean;
   updateProfile: (patch: {
     codename?: string;
     email?: string;
@@ -213,7 +280,7 @@ export function SystemProvider({ children }: { children: ReactNode }) {
   );
 
   useEffect(() => {
-    applyHudTheme(state.hunter.theme ?? 'monarch');
+    applyHudTheme(state.hunter.theme ?? 'cyan');
     feedbackEngine.configure(state.hunter.soundEnabled, state.hunter.hapticsEnabled);
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -225,6 +292,19 @@ export function SystemProvider({ children }: { children: ReactNode }) {
   const setActiveScreen = useCallback((screen: ScreenId) => {
     feedbackEngine.playClick();
     setState((prev) => ({ ...prev, activeScreen: screen }));
+  }, []);
+
+  const finishSplash = useCallback(() => {
+    setState((prev) => {
+      if (prev.activeScreen !== 'splash') return prev;
+      if (!prev.auth.authenticated) {
+        return { ...prev, activeScreen: 'auth' };
+      }
+      if (!prev.auth.onboardingCompleted) {
+        return { ...prev, activeScreen: 'onboarding_1' };
+      }
+      return { ...prev, activeScreen: 'status' };
+    });
   }, []);
 
   const awakenHunter = useCallback(
@@ -241,10 +321,14 @@ export function SystemProvider({ children }: { children: ReactNode }) {
           ? getStartingLevelForRank(payload.awakeningRank)
           : Math.max(prev.hunter.level, getStartingLevelForRank(payload.awakeningRank));
         const derivedRank = getRankForLevel(startLevel);
+        const alreadyOnboarded = Boolean(
+          prev.auth.onboardingCompleted && prev.calibration.calibratedAt
+        );
 
         return {
           ...prev,
           auth: {
+            ...prev.auth,
             authenticated: true,
             codename,
             email: isEmail ? raw : prev.auth.email,
@@ -261,12 +345,34 @@ export function SystemProvider({ children }: { children: ReactNode }) {
               ? createBaselineRadarStats(derivedRank)
               : prev.hunter.radarStats,
           },
-          activeScreen: prev.calibration.calibratedAt ? 'quest' : 'calibration',
+          activeScreen: alreadyOnboarded ? 'status' : 'onboarding_1',
         };
       });
     },
     []
   );
+
+  const instantGuestAwakening = useCallback(() => {
+    feedbackEngine.playSystemVerify();
+    setState((prev) => {
+      const alreadyOnboarded = Boolean(
+        prev.auth.onboardingCompleted && prev.calibration.calibratedAt
+      );
+      return {
+        ...prev,
+        auth: {
+          ...prev.auth,
+          authenticated: true,
+          codename:
+            prev.auth.codename && prev.auth.codename !== 'PLAYER-01'
+              ? prev.auth.codename
+              : 'SHADOW-GUEST',
+          awakenedAt: prev.auth.awakenedAt ?? new Date().toISOString(),
+        },
+        activeScreen: alreadyOnboarded ? 'status' : 'onboarding_1',
+      };
+    });
+  }, []);
 
   const lockToAuthScreen = useCallback(() => {
     feedbackEngine.playClick();
@@ -274,16 +380,37 @@ export function SystemProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const updateCalibration = useCallback((patch: Partial<PlayerCalibration>) => {
-    setState((prev) => ({
-      ...prev,
-      calibration: {
+    setState((prev) => {
+      const nextCal: PlayerCalibration = {
         ...prev.calibration,
         ...patch,
-      },
+      };
+      // Automatically keep Quest Plan synced once calibrated
+      const shouldRegeneratePlan =
+        Boolean(nextCal.calibratedAt) &&
+        (patch.daysPerWeek !== undefined ||
+          patch.durationMin !== undefined ||
+          patch.environment !== undefined ||
+          patch.homeGear !== undefined ||
+          patch.interest !== undefined);
+
+      return {
+        ...prev,
+        calibration: nextCal,
+        questPlan: shouldRegeneratePlan ? generateQuestPlan(nextCal) : prev.questPlan,
+      };
+    });
+  }, []);
+
+  const completeOnboardingStep1 = useCallback(() => {
+    feedbackEngine.playSelect();
+    setState((prev) => ({
+      ...prev,
+      activeScreen: 'onboarding_2',
     }));
   }, []);
 
-  const generateAndOpenQuest = useCallback(() => {
+  const completeOnboardingStep2 = useCallback(() => {
     feedbackEngine.playSystemVerify();
     setState((prev) => {
       const calibrated: PlayerCalibration = {
@@ -295,9 +422,61 @@ export function SystemProvider({ children }: { children: ReactNode }) {
         ...prev,
         calibration: calibrated,
         questPlan: plan,
-        activeScreen: 'quest',
+        activeScreen: 'calibration_reveal',
       };
     });
+  }, []);
+
+  const continueFromReveal = useCallback(() => {
+    feedbackEngine.playSelect();
+    setState((prev) => {
+      if (prev.auth.onboardingCompleted) {
+        return { ...prev, activeScreen: 'status' };
+      }
+      return { ...prev, activeScreen: 'paywall' };
+    });
+  }, []);
+
+  const activateMonarchPass = useCallback((plan: 'monthly' | 'annual') => {
+    feedbackEngine.playArise();
+    setState((prev) => ({
+      ...prev,
+      auth: {
+        ...prev.auth,
+        onboardingCompleted: true,
+      },
+      subscription: {
+        isPro: true,
+        plan,
+        trialStartedAt: new Date().toISOString(),
+      },
+      activeScreen: 'status',
+    }));
+  }, []);
+
+  const continueFreeRank = useCallback(() => {
+    feedbackEngine.playClick();
+    setState((prev) => {
+      const wasCompleted = prev.auth.onboardingCompleted;
+      return {
+        ...prev,
+        auth: {
+          ...prev.auth,
+          onboardingCompleted: true,
+        },
+        activeScreen: wasCompleted ? 'hunter' : 'status',
+      };
+    });
+  }, []);
+
+  const openPaywall = useCallback(() => {
+    feedbackEngine.playSelect();
+    setState((prev) => ({ ...prev, activeScreen: 'paywall' }));
+  }, []);
+
+  const openCalibrationFlow = useCallback(() => {
+    feedbackEngine.playClick();
+    setState((prev) => ({ ...prev, activeScreen: 'onboarding_1' }));
   }, []);
 
   const startDungeonDay = useCallback((dayNumber: number) => {
@@ -445,6 +624,47 @@ export function SystemProvider({ children }: { children: ReactNode }) {
     const leveledUp = level > previousLevel;
     const rankedUp = newRank !== previousRank;
 
+    // Evaluate Personal Records for Shadow Ghost Vault
+    const updatedRecords: Record<string, PersonalRecordEntry> = {
+      ...prevSnapshot.personalRecords,
+    };
+    const prHighlights: string[] = [];
+    const nowIso = new Date().toISOString();
+
+    for (const ex of dungeon.exercises) {
+      const doneSets = ex.sets.filter((s) => s.completed);
+      if (doneSets.length === 0) continue;
+
+      let bestSet = doneSets[0];
+      for (const s of doneSets) {
+        const curScore = bestSet.loadKg * 100 + bestSet.completedReps;
+        const candScore = s.loadKg * 100 + s.completedReps;
+        if (candScore > curScore) {
+          bestSet = s;
+        }
+      }
+
+      const existing = updatedRecords[ex.id];
+      const existingScore = existing
+        ? existing.bestLoadKg * 100 + existing.bestReps
+        : -1;
+      const candidateScore = bestSet.loadKg * 100 + bestSet.completedReps;
+
+      if (!existing || candidateScore > existingScore) {
+        updatedRecords[ex.id] = {
+          exerciseId: ex.id,
+          exerciseName: ex.name,
+          bestReps: bestSet.completedReps,
+          bestLoadKg: bestSet.loadKg,
+          achievedAt: nowIso,
+        };
+        prHighlights.push(ex.name);
+      }
+    }
+
+    const newPrCount = prHighlights.length;
+    const nextRecovery = applyDungeonToRecovery(prevSnapshot.muscleRecovery, dungeon);
+
     const statGains: Record<RadarStatKey, number> = {
       STR: dungeon.interest === 'strength' ? 4 : 2,
       HYP: dungeon.interest === 'hypertrophy' ? 4 : 3,
@@ -453,7 +673,8 @@ export function SystemProvider({ children }: { children: ReactNode }) {
     };
 
     const summary: DungeonRewardSummary = {
-      dungeonTitle: dungeon.questTitle,
+      dungeonTitle: dungeon.headerTitle,
+      questTitle: dungeon.questTitle,
       xpEarned,
       setsCompleted,
       totalSets,
@@ -464,12 +685,14 @@ export function SystemProvider({ children }: { children: ReactNode }) {
       newLevel: level,
       leveledUp,
       rankedUp,
+      newPrCount,
+      prHighlights,
       statGains,
     };
 
     const historyEntry: DungeonHistoryEntry = {
       id: `hist-${Date.now()}`,
-      completedAt: new Date().toISOString(),
+      completedAt: nowIso,
       title: dungeon.questTitle,
       rank: newRank,
       environment: dungeon.environment,
@@ -478,6 +701,7 @@ export function SystemProvider({ children }: { children: ReactNode }) {
       totalSets,
       xpEarned,
       completionRate,
+      newPrCount,
     };
 
     setState((prev) => ({
@@ -500,8 +724,10 @@ export function SystemProvider({ children }: { children: ReactNode }) {
         totalSetsCompleted: prev.hunter.totalSetsCompleted + setsCompleted,
         totalVolumeScore: prev.hunter.totalVolumeScore + setsCompleted * 120,
       },
+      muscleRecovery: nextRecovery,
+      personalRecords: updatedRecords,
       history: [historyEntry, ...prev.history].slice(0, 20),
-      activeScreen: 'status',
+      activeScreen: 'quest_cleared',
     }));
 
     if (summary.leveledUp || summary.rankedUp) {
@@ -519,7 +745,7 @@ export function SystemProvider({ children }: { children: ReactNode }) {
     setState((prev) => ({
       ...prev,
       activeDungeon: null,
-      activeScreen: 'quest',
+      activeScreen: 'quests',
     }));
   }, []);
 
@@ -647,6 +873,47 @@ export function SystemProvider({ children }: { children: ReactNode }) {
     }));
   }, []);
 
+  const logMacroIntake = useCallback(
+    (delta: { proteinGrams?: number; calories?: number }) => {
+      feedbackEngine.playSetHit();
+      const today = getTodayDateKey();
+      setState((prev) => {
+        const base =
+          prev.macroCheckIn.dateKey === today
+            ? prev.macroCheckIn
+            : { dateKey: today, proteinLoggedGrams: 0, caloriesLogged: 0 };
+        return {
+          ...prev,
+          macroCheckIn: {
+            dateKey: today,
+            proteinLoggedGrams: Math.max(
+              0,
+              Math.min(400, base.proteinLoggedGrams + (delta.proteinGrams ?? 0))
+            ),
+            caloriesLogged: Math.max(
+              0,
+              Math.min(7000, base.caloriesLogged + (delta.calories ?? 0))
+            ),
+          },
+        };
+      });
+    },
+    []
+  );
+
+  const resetMacroCheckIn = useCallback(() => {
+    feedbackEngine.playClick();
+    const today = getTodayDateKey();
+    setState((prev) => ({
+      ...prev,
+      macroCheckIn: {
+        dateKey: today,
+        proteinLoggedGrams: 0,
+        caloriesLogged: 0,
+      },
+    }));
+  }, []);
+
   const toggleSound = useCallback(() => {
     setState((prev) => {
       const next = !prev.hunter.soundEnabled;
@@ -671,13 +938,19 @@ export function SystemProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  const setTheme = useCallback((theme: ThemeId) => {
+  const setTheme = useCallback((theme: ThemeId): boolean => {
+    const cur = stateRef.current;
+    if (!isThemeUnlocked(theme, cur.hunter.rank, cur.subscription.isPro)) {
+      feedbackEngine.playAlert();
+      return false;
+    }
     feedbackEngine.playSelect();
     applyHudTheme(theme);
     setState((prev) => ({
       ...prev,
       hunter: { ...prev.hunter, theme },
     }));
+    return true;
   }, []);
 
   const updateProfile = useCallback(
@@ -726,7 +999,7 @@ export function SystemProvider({ children }: { children: ReactNode }) {
     return JSON.stringify(
       {
         app: 'REAWAKEN - Workout Personal Ai trainer',
-        version: 2,
+        version: 3,
         exportedAt: new Date().toISOString(),
         state: stateRef.current,
       },
@@ -758,15 +1031,34 @@ export function SystemProvider({ children }: { children: ReactNode }) {
           return { ok: false, error: 'Invalid REAWAKEN backup file format.' };
         }
 
-        const safeTheme: ThemeId = candidate.hunter.theme ?? 'monarch';
+        const defaults = createInitialState();
+        const safeTheme: ThemeId = candidate.hunter.theme ?? 'cyan';
+        const today = getTodayDateKey();
         const restored: SystemAriseState = {
-          ...createInitialState(),
+          ...defaults,
           ...candidate,
+          auth: {
+            ...defaults.auth,
+            ...candidate.auth,
+            onboardingCompleted:
+              candidate.auth.onboardingCompleted ?? Boolean(candidate.auth.authenticated),
+          },
+          subscription: {
+            ...defaults.subscription,
+            ...candidate.subscription,
+          },
           hunter: {
-            ...createInitialState().hunter,
+            ...defaults.hunter,
             ...candidate.hunter,
             theme: safeTheme,
           },
+          dailyQuest: {
+            ...candidate.dailyQuest,
+            tasks: migrateDailyTasks(candidate.dailyQuest.tasks, today),
+          },
+          macroCheckIn: candidate.macroCheckIn ?? defaults.macroCheckIn,
+          muscleRecovery: candidate.muscleRecovery ?? defaults.muscleRecovery,
+          personalRecords: candidate.personalRecords ?? {},
           activeScreen: candidate.auth.authenticated ? 'status' : 'auth',
         };
 
@@ -785,15 +1077,17 @@ export function SystemProvider({ children }: { children: ReactNode }) {
   const generateTextReport = useCallback((): string => {
     const cur = stateRef.current;
     const p = computeScientificProtocol(cur.calibration);
+    const prCount = Object.keys(cur.personalRecords).length;
     const lines = [
       `=== REAWAKEN - WORKOUT PERSONAL AI TRAINER — REPORT ===`,
       `Hunter: ${cur.auth.codename} (${cur.hunter.rank}-Rank | LV.${cur.hunter.level})`,
+      `Pass: ${cur.subscription.isPro ? 'Shadow Monarch Pass' : 'Free E-Rank'}`,
       `Title: ${cur.hunter.title}`,
       `Protocol: ${p.summaryLine}`,
       `Split: ${p.splitTitle} (${cur.calibration.daysPerWeek}d/wk · ${cur.calibration.durationMin}m · ${cur.calibration.environment.toUpperCase()})`,
       `Biometrics: ${cur.calibration.weightKg} kg · ${cur.calibration.heightCm} cm`,
       `Radar Stats: STR ${cur.hunter.radarStats.STR} | HYP ${cur.hunter.radarStats.HYP} | CON ${cur.hunter.radarStats.CON} | REC ${cur.hunter.radarStats.REC}`,
-      `Totals: ${cur.hunter.dungeonsCleared} Dungeons | ${cur.hunter.totalSetsCompleted} Sets | ${cur.hunter.streakDays}D Streak`,
+      `Totals: ${cur.hunter.dungeonsCleared} Dungeons | ${cur.hunter.totalSetsCompleted} Sets | ${prCount} Shadow PRs | ${cur.hunter.streakDays}D Streak`,
       ``,
       `Recent Cleared Dungeons:`,
       ...(cur.history.length > 0
@@ -812,10 +1106,16 @@ export function SystemProvider({ children }: { children: ReactNode }) {
     feedbackEngine.playAlert();
     const fresh = createInitialState();
     setLastRewardSummary(null);
-    setState(fresh);
+    setState({ ...fresh, activeScreen: 'auth' });
   }, []);
 
-  const clearRewardSummary = useCallback(() => setLastRewardSummary(null), []);
+  const clearRewardSummary = useCallback(() => {
+    setLastRewardSummary(null);
+    setState((prev) => ({
+      ...prev,
+      activeScreen: prev.activeScreen === 'quest_cleared' ? 'status' : prev.activeScreen,
+    }));
+  }, []);
 
   const value: SystemContextValue = {
     state,
@@ -823,10 +1123,18 @@ export function SystemProvider({ children }: { children: ReactNode }) {
     lastRewardSummary,
     clearRewardSummary,
     setActiveScreen,
+    finishSplash,
     awakenHunter,
+    instantGuestAwakening,
     lockToAuthScreen,
     updateCalibration,
-    generateAndOpenQuest,
+    completeOnboardingStep1,
+    completeOnboardingStep2,
+    continueFromReveal,
+    activateMonarchPass,
+    continueFreeRank,
+    openPaywall,
+    openCalibrationFlow,
     startDungeonDay,
     toggleDungeonSet,
     updateDungeonSetValues,
@@ -836,6 +1144,8 @@ export function SystemProvider({ children }: { children: ReactNode }) {
     incrementDailyTask,
     claimDailyQuestReward,
     togglePenaltyZonePreview,
+    logMacroIntake,
+    resetMacroCheckIn,
     toggleSound,
     toggleHaptics,
     setTheme,
