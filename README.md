@@ -1,24 +1,35 @@
 # REAWAKEN - Workout Personal Ai trainer
 
-Solo Leveling-inspired mobile bodybuilding & scientific hypertrophy app (home-workout priority) with ExerciseDB demonstration videos/images, custom aura themes, local device storage, training reports, and JSON backup export/import.
+Solo Leveling-inspired commercial mobile bodybuilding & scientific hypertrophy app (**Home Workout Priority**), engineered with a 12-screen holographic interface, 5-tab mobile shell, ExerciseDB form demonstrations, Focus Mode Dungeon tracker, Muscle Recovery Heatmap, and 100% local persistence.
 
 ## Download Android Mobile App (APK)
 
-Download and install directly on your Android phone:
+Install directly on your Android phone:
 
-- **[REAWAKEN.apk](./apk/REAWAKEN.apk)** (`5.0 MB`)
+- **Direct Download:** [REAWAKEN.apk (5.1 MB)](https://github.com/Jijor27/Workout-Mobile-App/raw/main/apk/REAWAKEN.apk)
+- **Repository File:** [`apk/REAWAKEN.apk`](./apk/REAWAKEN.apk)
 
-> On your Android phone, open `apk/REAWAKEN.apk` on GitHub → tap **Download / View raw** → open the downloaded APK and allow **Install unknown apps** if prompted.
+> **On Android:** Tap the **Direct Download** link above (or open `apk/REAWAKEN.apk` → **View raw**), open the downloaded `.apk`, and allow **Install unknown apps** if prompted.
 
-## Features
-1. **Hunter Awakening**: `[SYSTEM NOTICE]: HUNTER AWAKENING` login with rank selection (`E`–`S`) and `"ARISE"` verification animation.
-2. **Player Calibration**: Biometrics (`WEIGHT`, `HEIGHT`), availability (`2–6 DAYS/WK`, `30–90 MIN`), home-priority environment (`HOME WORKOUT` vs `GYM`), training focus (`HYPERTROPHY`, `STRENGTH`, `FAT LOSS`), and live MEV/RIR protocol calculation.
-3. **Dynamic Quest Engine**: Full-Body Gate Circuits (2–3 days), Upper/Lower Gate Splits (4 days), and Push/Pull/Legs Gate Splits (5–6 days) with weekly MEV tracking and ExerciseDB demo videos.
-4. **Active Dungeon**: Live set/rep/RIR tracker, pulsing Rest Timer with audio/haptic cues, screen wake lock, ExerciseDB Archive, and XP/Rank progression.
-5. **Hunter Status Window**: Rank & Level (`E` → `S`), animated EXP bar, 4-axis Radar Chart (`STR`, `HYP`, `CON`, `REC`), Daily Quests checklist, and Penalty Zone notice.
-6. **Settings & Local Data**: 4 Aura Color Themes (`Shadow Monarch`, `Cha Hae-In Gold`, `System Cyan`, `Red Gate`), Profile editing, Training Report (`Copy` / `.TXT`), and local Export / Import `.JSON` backup.
+## 12-Screen Architecture
 
-## Local Development
+### Unauthenticated & Onboarding Flow
+1. **Splash Screen**: Triple-crystal holographic crest and ARISE scan animation.
+2. **Hunter Awakening**: Login screen with rank selection and one-tap **Instant Guest Awakening**.
+3. **Training Arena & Goal (Step 1)**: Home-Workout priority (`No Equipment (BW)`, `Dumbbells`, `Pull-Up Bar`, `Bands / Towel`) vs Gym, plus `Hypertrophy`, `Strength`, or `Fat Loss`.
+4. **Biometrics & Schedule (Step 2)**: Sliders & steppers for Weight, Height, Days/Week (`2–6`), and Session Duration (`30–90 min`).
+5. **Calibration Reveal**: Personalized Hunter License showing calculated daily protein target and `MEV / RIR` protocol.
+6. **Shadow Monarch Pass**: Annual (`7-Day Free Trial`) vs Monthly plans, feature comparison, and `Continue with Free E-Rank`.
+
+### 5-Tab Authenticated Shell
+7. **Status Tab**: Compact Rank/XP header, today's Home Priority Gate hero card (`ENTER DUNGEON`), and 4-item Daily Quests checklist (`Push-ups`, `Squats`, `Sit-ups`, `Hydration Protocol`).
+8. **Quests Tab**: Environment toggle, Day selector pills, exercise list with HD Form Demo modals, and slide-up bottom sheets for overload & MEV volume guides.
+9. **Dungeon Tab (Focus Mode)**: One exercise at a time, **Shadow Ghost PR** banner, `52px` set completion buttons, ExerciseDB Archive search, and floating Rest Timer.
+10. **Quest Cleared Screen**: Animated XP rewards, Shadow PR count, text share, and downloadable `1080×1920` Story Card PNG.
+11. **Lab Tab**: Live Weight/Height recalibration, Protein & Calorie SVG macro rings, and interactive Front/Back **Muscle Recovery Heatmap** (`Ready` / `Stimulated` / `Fatigued`).
+12. **Hunter Tab**: 4-axis Stat Radar (`STR`, `HYP`, `CON`, `REC`), Shadow Army PR Vault, rank/Pass-locked AURA theme engine, `.TXT` Report export, and `.JSON` Backup Export/Import.
+
+## Local Development & Android Build
 ```bash
 npm install
 npm run dev
