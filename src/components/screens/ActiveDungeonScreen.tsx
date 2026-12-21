@@ -291,7 +291,7 @@ export function ActiveDungeonScreen() {
         {dungeon.exercises.map((exercise) => {
           const exDone = exercise.sets.filter((s) => s.completed).length;
           const allExDone = exDone === exercise.sets.length;
-          const media = exercise.customMedia ?? getExerciseMedia(exercise.id);
+          const media = exercise.customMedia ?? getExerciseMedia(exercise.id, exercise.mediaKey);
 
           return (
             <HudFrame

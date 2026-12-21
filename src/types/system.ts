@@ -96,6 +96,7 @@ export interface QuestExerciseTemplate {
   progressionRule: string;
   formCue: string;
   priorityOrder: number;
+  mediaKey?: string;
 }
 
 export interface PlannedQuestDay {
@@ -141,6 +142,7 @@ export interface ActiveDungeonExercise {
   progressionRule: string;
   formCue: string;
   sets: ActiveSetLog[];
+  mediaKey?: string;
   customMedia?: {
     exerciseId: string;
     sourceName: string;

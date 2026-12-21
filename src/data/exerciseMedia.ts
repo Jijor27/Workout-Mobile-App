@@ -468,9 +468,131 @@ export const EXERCISE_MEDIA_MAP: Record<string, ExerciseMediaMeta> = {
       "Repeat this process for your desired number of repetitions, ensuring to keep your core engaged throughout the exercise."
     ],
     "overview": "The Hanging Straight Leg Raise is a dynamic core exercise that primarily targets the abdominal and hip flexor muscles, enhancing core strength and stability. It is suitable for people of all fitness levels, from beginners to advanced athletes, as it can be modified to match individual fitness abilities. Individuals would want to incorporate this exercise into their routine to improve their overall balance, posture, athletic performance, and to help prevent lower back pain."
+  },
+  "home-floor-pulldown": {
+    "exerciseId": "exr_41n2hadPLLFRGvFk",
+    "sourceName": "Sliding Floor Pulldown on Towel",
+    "imageUrl": "https://cdn.exercisedb.dev/media/w/images/9fW96RFqRZ.jpg",
+    "videoUrl": "https://cdn.exercisedb.dev/w/videos/FOVy5de/41n2hadPLLFRGvFk__Sliding-Floor-Pulldown-on-Towel_Back.mp4",
+    "targetMuscles": [
+      "LATISSIMUS DORSI"
+    ],
+    "instructions": [
+      "Lie down flat on your back on the floor, with your legs extended and your feet shoulder-width apart, holding onto the towel with both hands above your head.",
+      "Slowly slide your hands along the towel, pulling it towards your body while raising your torso slightly off the ground, keeping your core engaged throughout the movement.",
+      "Hold this position for a few seconds, then slowly lower your torso back to the starting position, sliding your hands back up the towel.",
+      "Repeat this exercise for the desired number of repetitions, ensuring to keep your movements controlled and your core engaged throughout."
+    ],
+    "overview": "The Sliding Floor Pulldown on Towel is a full-body exercise that primarily targets the upper body muscles, including the back, shoulders, and arms, while also engaging the core. This exercise is ideal for fitness enthusiasts of all levels, from beginners to advanced, due to its adjustable intensity. Individuals may want to perform this exercise to improve their upper body strength, promote better posture, and enhance overall body stability."
+  },
+  "home-floor-superman-row": {
+    "exerciseId": "exr_41n2hWxnJoGwbJpa",
+    "sourceName": "Superman Row with Towel",
+    "imageUrl": "https://cdn.exercisedb.dev/media/w/images/ixufDWekVb.jpg",
+    "videoUrl": "https://cdn.exercisedb.dev/w/videos/ZaEtSOT/41n2hWxnJoGwbJpa__Superman-Row-with-Towel_Back.mp4",
+    "targetMuscles": [
+      "GLUTEUS MAXIMUS",
+      "LATISSIMUS DORSI",
+      "ERECTOR SPINAE"
+    ],
+    "instructions": [
+      "Engage your core and lift your arms, chest, and legs off the ground, keeping your neck in a neutral position, this is your Superman pose.",
+      "While maintaining this pose, pull the towel towards your chest by bending your elbows and squeezing your shoulder blades together, this is your Row.",
+      "Extend your arms back out in front of you, still holding the towel, while maintaining your lifted position.",
+      "Lower your arms, chest, and legs back to the ground to complete one repetition, then repeat the sequence for your desired number of reps."
+    ],
+    "overview": "The Superman Row with Towel is a dynamic exercise that targets and strengthens your back, shoulders, and core muscles, providing a full-body workout. It's suitable for individuals at all fitness levels, especially those looking to improve their posture or enhance their upper body strength. People may want to incorporate this exercise into their routine as it not only boosts muscle endurance and flexibility, but also helps in improving body alignment and balance."
+  },
+  "home-bw-leg-curl-bicep": {
+    "exerciseId": "exr_41n2hxqpSU5p6DZv",
+    "sourceName": "Biceps Leg Concentration Curl",
+    "imageUrl": "https://cdn.exercisedb.dev/media/w/images/YXSxsv8zit.jpg",
+    "videoUrl": "https://cdn.exercisedb.dev/w/videos/kaolGLQ/41n2hxqpSU5p6DZv__Biceps-Leg-Concentration-Curl_Upper-Arms.mp4",
+    "targetMuscles": [
+      "BICEPS BRACHII"
+    ],
+    "instructions": [
+      "Position your elbow on the inside of your thigh, close to your knee, with your arm fully extended.",
+      "Slowly curl the dumbbell up towards your chest, keeping your elbow stable and ensuring the movement is only happening in your forearm.",
+      "Hold the position for a second, feeling the tension in your biceps.",
+      "Lower the dumbbell back down to the starting position, making sure to keep the movement controlled. Repeat the exercise for your desired number of repetitions and then switch to the other arm."
+    ],
+    "overview": "The Biceps Leg Concentration Curl is an effective exercise that targets and strengthens the biceps and forearms, contributing to improved arm definition and muscular endurance. This exercise is ideal for both beginners and advanced fitness enthusiasts as it can be easily modified to match individual strength levels. People may choose to incorporate this exercise into their routine to enhance upper body strength, improve muscle tone, and potentially boost overall athletic performance."
+  },
+  "home-floor-tricep-dip": {
+    "exerciseId": "exr_41n2hoFGGwZDNFT1",
+    "sourceName": "Bench dip on floor",
+    "imageUrl": "https://cdn.exercisedb.dev/media/w/images/6fVd7Ky8BX.jpg",
+    "videoUrl": "https://cdn.exercisedb.dev/w/videos/mu2EQCA/41n2hoFGGwZDNFT1__Bench-dip-on-floor_Upper-Arms.mp4",
+    "targetMuscles": [
+      "TRICEPS BRACHII"
+    ],
+    "instructions": [
+      "Push up through your hands to lift your hips off the floor, keeping your chest up and your back straight.",
+      "Slowly lower your body by bending your elbows until they are at about a 90-degree angle, then push your body back up to the starting position.",
+      "Make sure to keep your hips close to your hands during the movement to target the triceps effectively.",
+      "Repeat this motion for the desired number of repetitions, ensuring to maintain proper form throughout the exercise."
+    ],
+    "overview": "The Bench Dip on Floor exercise is a strength training workout that primarily targets the triceps, shoulders, and chest, enhancing upper body strength and endurance. It's ideal for individuals at all fitness levels, from beginners to advanced, as it can be easily modified to match one's ability. People would want to perform this exercise to improve their upper body strength, tone their arms, and enhance their overall body stability and balance."
+  },
+  "home-shoulder-tap-pushup": {
+    "exerciseId": "exr_41n2hnAGfMhp95LQ",
+    "sourceName": "Shoulder Tap Push-up",
+    "imageUrl": "https://cdn.exercisedb.dev/media/w/images/yNystoPkKh.jpg",
+    "videoUrl": "https://cdn.exercisedb.dev/w/videos/sJ2rRbJ/41n2hnAGfMhp95LQ__Shoulder-Tap-Push-up_Plyometrics.mp4",
+    "targetMuscles": [
+      "ANTERIOR DELTOID",
+      "RECTUS ABDOMINIS",
+      "SERRATUS ANTERIOR",
+      "STERNOCLEIDOMASTOID"
+    ],
+    "instructions": [
+      "Lower your body towards the floor in a controlled manner as if you are performing a regular push-up, keeping your body in a straight line from head to heels.",
+      "As you push your body back up to the plank position, lift your right hand off the ground and tap your left shoulder.",
+      "Place your right hand back on the ground and then lower your body again for another push-up.",
+      "After pushing back up, lift your left hand off the ground and tap your right shoulder, completing one repetition. Repeat these steps for your desired number of reps."
+    ],
+    "overview": "The Shoulder Tap Push-up is a dynamic exercise that strengthens the chest, arms, shoulders, and core, while also improving balance and coordination. It is ideal for individuals at an intermediate fitness level who are looking to add variety and challenge to their usual push-up routine. People may want to incorporate this exercise into their workout regimen to enhance upper body strength, boost core stability, and improve overall body control."
+  },
+  "home-bw-split-squat": {
+    "exerciseId": "exr_41n2hSxsNAV8tGS6",
+    "sourceName": "Split Squat",
+    "imageUrl": "https://cdn.exercisedb.dev/media/w/images/SBq6QCqfxq.jpg",
+    "videoUrl": "https://cdn.exercisedb.dev/w/videos/U9QrOBO/41n2hSxsNAV8tGS6__Split-Squat-(female)_Hips2_.mp4",
+    "targetMuscles": [
+      "GLUTEUS MAXIMUS",
+      "QUADRICEPS"
+    ],
+    "instructions": [
+      "Keep your upper body straight, with your shoulders back and relaxed and chin up, then slowly lower your body as far as you can by bending your knees. Your right knee should be directly above your ankle, and your left knee should not touch the floor.",
+      "Hold this position for a few seconds, making sure to keep your core engaged and your hips square.",
+      "Push back up to the starting position through your right heel, keeping your weight balanced evenly, not leaning forward or backward.",
+      "Repeat the movement with your left leg stepping forward. Remember to do an equal number of repetitions on each side to ensure balanced strength development."
+    ],
+    "overview": "The Split Squat is a lower body exercise that primarily targets the quadriceps, glutes, and hamstrings, promoting strength, balance, and flexibility. It's suitable for both beginners and advanced fitness enthusiasts as it can be modified to match various fitness levels. Individuals would want to perform this exercise to improve lower body strength, enhance core stability, and boost overall athletic performance."
+  },
+  "home-floor-leg-raise": {
+    "exerciseId": "exr_41n2hqfZb8UHBvB9",
+    "sourceName": "Alternate Lying Floor Leg Raise",
+    "imageUrl": "https://cdn.exercisedb.dev/media/w/images/F13NYUkmzS.jpg",
+    "videoUrl": "https://cdn.exercisedb.dev/w/videos/9mKjO63/41n2hqfZb8UHBvB9__Alternate-Lying-Floor-Leg-Raise-(male)_Waist.mp4",
+    "targetMuscles": [
+      "RECTUS ABDOMINIS",
+      "ILIOPSOAS"
+    ],
+    "instructions": [
+      "Lift one leg off the ground, keeping it straight, until it forms a 90-degree angle with your body.",
+      "Hold this position for a few seconds, then slowly lower your leg back down to the floor.",
+      "Repeat the same movement with your other leg, keeping your lower back pressed against the floor throughout the exercise.",
+      "Continue alternating between both legs for the desired number of repetitions, ensuring your movements are controlled and deliberate."
+    ],
+    "overview": "The Alternate Lying Floor Leg Raise is a beneficial exercise that primarily targets the lower abdominal muscles and hip flexors, helping to strengthen the core and improve balance. This exercise is suitable for both beginners and advanced fitness enthusiasts as it can be easily modified to match individual strength levels. Individuals may want to incorporate this exercise into their routine to enhance core stability, improve posture, and aid in daily movements or other athletic performances."
   }
 };
 
-export function getExerciseMedia(exerciseId: string): ExerciseMediaMeta | null {
+export function getExerciseMedia(exerciseId: string, mediaKey?: string): ExerciseMediaMeta | null {
+  if (mediaKey && EXERCISE_MEDIA_MAP[mediaKey]) {
+    return EXERCISE_MEDIA_MAP[mediaKey];
+  }
   return EXERCISE_MEDIA_MAP[exerciseId] ?? null;
 }

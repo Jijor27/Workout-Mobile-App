@@ -613,22 +613,102 @@ function tuneExerciseForCalibration(
 
   let name = spec.name;
   let equipmentLabel = spec.equipmentLabel;
+  let progressionRule = spec.progressionRule;
+  let formCue = spec.formCue;
+  let mediaKey: string | undefined;
 
   if (spec.environment === 'home') {
     const hasPullupBar = calibration.homeGear.includes('pullup_bar');
     const hasDumbbells = calibration.homeGear.includes('dumbbells');
     const hasBands = calibration.homeGear.includes('bands');
+    const noEquipment = !hasPullupBar && !hasDumbbells && !hasBands;
 
     if (spec.id === 'home-pullup-doorway-row' && !hasPullupBar) {
-      name = 'Doorway Sheet / Towel Rows';
-      equipmentLabel = 'DOORWAY / TOWEL';
+      name = 'Sliding Floor Pulldowns';
+      equipmentLabel = 'NO EQUIPMENT';
+      mediaKey = 'home-floor-pulldown';
+      formCue =
+        'Lie prone, press palms lightly into floor/towel, pull torso forward by driving elbows back into lats.';
+      progressionRule =
+        'Pause 2 seconds at full lat contraction and slow eccentric slide to 3 seconds.';
+    } else if (spec.id === 'home-inverted-towel-row' && !hasPullupBar && !hasBands) {
+      name = 'Prone Superman Floor Rows';
+      equipmentLabel = 'NO EQUIPMENT';
+      mediaKey = 'home-floor-superman-row';
+      formCue =
+        'Lift chest slightly off floor, retract shoulder blades hard, and pull elbows back toward ribs.';
+      progressionRule =
+        'Hold peak scapular squeeze for 2-3 seconds per rep until hitting top of rep range.';
+    } else if (spec.id === 'home-towel-band-curl' && !hasBands && !hasDumbbells) {
+      name = 'Bodyweight Leg-Resisted Bicep Curls';
+      equipmentLabel = 'NO EQUIPMENT';
+      mediaKey = 'home-bw-leg-curl-bicep';
+      formCue =
+        'Hook hand under thigh and actively resist upward curl with leg weight while keeping elbow pinned.';
+      progressionRule =
+        'Increase downward leg resistance and slow eccentric lowering to 4 seconds.';
+    } else if (spec.id === 'home-overhead-band-tricep' && !hasBands) {
+      name = 'Floor Tricep Dips / Extensions';
+      equipmentLabel = 'NO EQUIPMENT';
+      mediaKey = 'home-floor-tricep-dip';
+      formCue =
+        'Hands behind hips fingers forward, bend elbows straight back and lock out forcefully.';
+      progressionRule =
+        'Extend legs straight or elevate one leg off floor to increase tricep mechanical tension.';
+    } else if (spec.id === 'home-band-lateral-raise' && !hasBands && !hasDumbbells) {
+      name = 'Shoulder-Tap & Pike Raises';
+      equipmentLabel = 'NO EQUIPMENT';
+      mediaKey = 'home-shoulder-tap-pushup';
+      formCue =
+        'Hold rigid plank/pike posture, shift weight smoothly without hip sway, tap opposite shoulder under control.';
+      progressionRule =
+        'Elevate hips higher toward pike angle or slow each shoulder-tap hold to 2 seconds.';
+    } else if (spec.id === 'home-single-leg-rdl' && !hasBands && !hasDumbbells) {
+      name = 'Bodyweight Single-Leg RDL';
+      equipmentLabel = 'NO EQUIPMENT';
+      mediaKey = 'home-single-leg-rdl';
+      formCue =
+        'Square hips to floor, reach rear heel straight back with soft front knee until deep hamstring stretch.';
+      progressionRule =
+        'Add 3-second eccentric and 2-second stretched bottom pause before driving hips forward.';
+    } else if (spec.id === 'home-bulgarian-split-squat' && !hasDumbbells) {
+      if (noEquipment) {
+        name = 'Bodyweight Split Squats';
+        equipmentLabel = 'NO EQUIPMENT';
+        mediaKey = 'home-bw-split-squat';
+        formCue =
+          'Staggered stance, drop back knee vertically toward floor, drive cleanly through front mid-foot.';
+        progressionRule =
+          'Use 3-second lowering + 1-second bottom pause; progress to rear-foot elevation when hitting top reps.';
+      } else {
+        equipmentLabel = 'BODYWEIGHT';
+      }
+    } else if (spec.id === 'home-nordic-hamstring-slider' && noEquipment) {
+      name = 'Floor Sliding Hamstring Bridge Curls';
+      equipmentLabel = 'NO EQUIPMENT';
+      formCue =
+        'Drive heels into floor in glute bridge, slide feet smoothly outward under eccentric control, curl back.';
+      progressionRule =
+        'Extend eccentric slide to 4-5 seconds or perform single-leg negatives.';
     } else if (spec.id === 'home-hanging-leg-raise' && !hasPullupBar) {
-      name = 'Hollow-Body Hold / Reverse Crunch';
-      equipmentLabel = 'BODYWEIGHT';
+      name = 'Alternating Floor Leg Raises';
+      equipmentLabel = 'NO EQUIPMENT';
+      mediaKey = 'home-floor-leg-raise';
+      formCue =
+        'Press lower back flat into floor, lower straight legs slowly without lumbar arch.';
+      progressionRule =
+        'Lower legs closer to floor before switching and add 2-second hollow pause at bottom.';
+    } else if (spec.id === 'home-archer-deficit-pushup' && noEquipment) {
+      name = 'Wide / Archer Floor Push-Ups';
+      equipmentLabel = 'NO EQUIPMENT';
+      progressionRule =
+        'Shift more bodyweight onto the working arm each week and pause 1 second at chest depth.';
+    } else if (noEquipment) {
+      equipmentLabel = 'NO EQUIPMENT';
     } else if (equipmentLabel.includes('DUMBBELLS') && !hasDumbbells) {
-      equipmentLabel = hasBands ? 'BANDS / BODYWEIGHT' : 'BODYWEIGHT / PACK';
+      equipmentLabel = hasBands ? 'BANDS / BW' : 'BODYWEIGHT';
     } else if (equipmentLabel.includes('BANDS') && !hasBands && !hasDumbbells) {
-      equipmentLabel = 'TOWEL / BODYWEIGHT';
+      equipmentLabel = 'BODYWEIGHT';
     }
   }
 
@@ -645,9 +725,10 @@ function tuneExerciseForCalibration(
     targetRir: protocol.rirRange,
     targetRpe: protocol.rpeRange,
     restSeconds,
-    progressionRule: spec.progressionRule,
-    formCue: spec.formCue,
+    progressionRule,
+    formCue,
     priorityOrder: spec.priorityOrder,
+    mediaKey,
   };
 }
 
@@ -1017,6 +1098,7 @@ export function createActiveDungeonFromDay(
       restSeconds: ex.restSeconds,
       progressionRule: ex.progressionRule,
       formCue: ex.formCue,
+      mediaKey: ex.mediaKey,
       sets: Array.from({ length: ex.sets }, (_, idx) => ({
         setNumber: idx + 1,
         targetReps: ex.targetReps,

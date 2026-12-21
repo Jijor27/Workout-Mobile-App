@@ -1,8 +1,6 @@
-import { useState } from 'react';
 import { motion } from 'framer-motion';
 import {
   Building2,
-  ChevronDown,
   Dumbbell,
   Flame,
   Home,
@@ -46,7 +44,8 @@ const HOME_GEAR_LABELS: Array<{ id: HomeEquipmentTag; label: string }> = [
 export function PlayerCalibrationScreen() {
   const { state, protocol, updateCalibration, generateAndOpenQuest } = useSystem();
   const cal = state.calibration;
-  const [showGearEditor, setShowGearEditor] = useState(false);
+  const isNoEquipment =
+    cal.homeGear.length === 1 && cal.homeGear[0] === 'bodyweight';
 
   const displayedWeight =
     cal.weightUnit === 'KG'
@@ -308,16 +307,12 @@ export function PlayerCalibrationScreen() {
             </span>
             <div className="flex-1 hud-divider" />
             {cal.environment === 'home' && (
-              <button
-                type="button"
-                onClick={() => setShowGearEditor((v) => !v)}
-                className="inline-flex items-center gap-1 font-mono text-[10px] text-slate-400 hover:text-white"
+              <span
+                className="font-mono text-[10px] uppercase"
+                style={{ color: 'var(--sys-accent)' }}
               >
-                <span>{cal.homeGear.length} Gear</span>
-                <ChevronDown
-                  className={`w-3 h-3 transition-transform ${showGearEditor ? 'rotate-180' : ''}`}
-                />
-              </button>
+                {isNoEquipment ? 'NO EQUIPMENT' : 'HOME GEAR'}
+              </span>
             )}
           </div>
 
@@ -385,9 +380,32 @@ export function PlayerCalibrationScreen() {
             </button>
           </div>
 
-          {cal.environment === 'home' && showGearEditor && (
+          {cal.environment === 'home' && (
             <div className="flex flex-wrap gap-1.5 pt-1">
-              {HOME_GEAR_LABELS.map((item) => {
+              <button
+                type="button"
+                onClick={() => {
+                  feedbackEngine.playSelect();
+                  updateCalibration({ homeGear: ['bodyweight'] });
+                }}
+                style={
+                  isNoEquipment
+                    ? {
+                        borderColor: 'var(--sys-accent)',
+                        backgroundColor: 'rgba(var(--sys-accent-rgb), 0.16)',
+                        color: '#FFFFFF',
+                      }
+                    : undefined
+                }
+                className={`px-2.5 py-1.5 text-[11px] font-mono rounded-lg border transition-colors ${
+                  isNoEquipment
+                    ? 'font-bold'
+                    : 'border-white/10 bg-black/30 text-slate-400 hover:text-white'
+                }`}
+              >
+                No Equipment (BW)
+              </button>
+              {HOME_GEAR_LABELS.filter((g) => g.id !== 'bodyweight').map((item) => {
                 const selected = cal.homeGear.includes(item.id);
                 return (
                   <button
@@ -402,10 +420,10 @@ export function PlayerCalibrationScreen() {
                           }
                         : undefined
                     }
-                    className={`px-2.5 py-1 text-[11px] font-mono rounded-lg border transition-colors ${
+                    className={`px-2.5 py-1.5 text-[11px] font-mono rounded-lg border transition-colors ${
                       selected
                         ? 'bg-white/5'
-                        : 'border-white/10 bg-black/30 text-slate-400'
+                        : 'border-white/10 bg-black/30 text-slate-400 hover:text-white'
                     }`}
                   >
                     {selected ? '✓ ' : '+ '}

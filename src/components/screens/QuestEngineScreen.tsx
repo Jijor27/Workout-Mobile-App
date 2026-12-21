@@ -217,7 +217,7 @@ export function QuestEngineScreen() {
 
           <div className="space-y-3">
             {activeDay.exercises.map((ex) => {
-              const media = getExerciseMedia(ex.id);
+              const media = getExerciseMedia(ex.id, ex.mediaKey);
               const expanded = expandedExId === ex.id;
               return (
                 <div
