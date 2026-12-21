@@ -1,22 +1,24 @@
-import { FormEvent, useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
+  ArrowLeftRight,
   Database,
-  KeyRound,
   Play,
   PlusCircle,
   Search,
   Sparkles,
   X,
 } from 'lucide-react';
-import { ExerciseMediaMeta } from '../data/exerciseMedia';
 import {
-  fetchExerciseDbDetail,
-  getSavedRapidApiKey,
-  RapidSearchSummary,
-  saveRapidApiKey,
-  searchExerciseDb,
-} from '../data/rapidApiClient';
+  AdaptedDatasetExercise,
+  DATASET_COUNTS,
+  DATASET_EQUIPMENT_FILTERS,
+  DATASET_MUSCLE_FILTERS,
+  filterAndSortArchiveExercises,
+  resolveDemoMediaForDatasetExercise,
+} from '../data/exerciseDatasetAdapter';
+import { ExerciseMediaMeta } from '../data/exerciseMedia';
+import { DatasetEquipment, DatasetMuscleGroup } from '../types/system';
 import { feedbackEngine } from '../utils/feedback';
 import { ExerciseDemoModal } from './ExerciseDemoModal';
 import { HudFrame, SystemExclamationBadge } from './HudPrimitives';
@@ -24,251 +26,271 @@ import { HudFrame, SystemExclamationBadge } from './HudPrimitives';
 export function ExerciseArchiveModal({
   isOpen,
   onClose,
-  onAddExercise,
+  onSelectDatasetExercise,
+  mode = 'add',
+  initialMuscle = 'All',
 }: {
   isOpen: boolean;
   onClose: () => void;
-  onAddExercise?: (meta: ExerciseMediaMeta) => void;
+  onSelectDatasetExercise?: (exercise: AdaptedDatasetExercise) => void;
+  mode?: 'add' | 'swap';
+  initialMuscle?: 'All' | DatasetMuscleGroup;
 }) {
   const [query, setQuery] = useState('');
-  const [apiKey, setApiKey] = useState(() => getSavedRapidApiKey());
-  const [showKeyInput, setShowKeyInput] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [sourceMode, setSourceMode] = useState<'live' | 'offline'>('offline');
-  const [results, setResults] = useState<RapidSearchSummary[]>([]);
+  const [muscleFilter, setMuscleFilter] = useState<'All' | DatasetMuscleGroup>(initialMuscle);
+  const [equipmentFilter, setEquipmentFilter] = useState<'All' | DatasetEquipment>('All');
   const [selectedDemo, setSelectedDemo] = useState<{
     name: string;
     media: ExerciseMediaMeta;
   } | null>(null);
 
   useEffect(() => {
-    if (!isOpen) return;
-    void runSearch('');
-  }, [isOpen]);
-
-  async function runSearch(q: string) {
-    setLoading(true);
-    setErrorMsg(null);
-    try {
-      const res = await searchExerciseDb(q, apiKey);
-      setResults(res.results);
-      setSourceMode(res.source);
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Unable to reach ExerciseDB API');
-    } finally {
-      setLoading(false);
+    if (isOpen) {
+      setMuscleFilter(initialMuscle);
     }
-  }
+  }, [isOpen, initialMuscle]);
 
-  function handleSearchSubmit(e: FormEvent) {
-    e.preventDefault();
-    feedbackEngine.playClick();
-    void runSearch(query);
-  }
-
-  async function handleOpenItem(item: RapidSearchSummary, forAdd = false) {
-    feedbackEngine.playSelect();
-    if (item.cachedMeta) {
-      if (forAdd && onAddExercise) {
-        onAddExercise(item.cachedMeta);
-      } else {
-        setSelectedDemo({ name: item.name, media: item.cachedMeta });
-      }
-      return;
-    }
-
-    setLoading(true);
-    try {
-      const detail = await fetchExerciseDbDetail(item.exerciseId, apiKey);
-      if (detail) {
-        if (forAdd && onAddExercise) {
-          onAddExercise(detail);
-        } else {
-          setSelectedDemo({ name: detail.sourceName || item.name, media: detail });
-        }
-      }
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Failed to load exercise video');
-    } finally {
-      setLoading(false);
-    }
-  }
+  const { direct, secondaryFallbacks } = useMemo(
+    () =>
+      filterAndSortArchiveExercises({
+        search: query,
+        muscle: muscleFilter,
+        equipment: equipmentFilter,
+      }),
+    [query, muscleFilter, equipmentFilter]
+  );
 
   if (!isOpen) return null;
+
+  function renderRow(ex: AdaptedDatasetExercise, isFallback = false) {
+    const media = resolveDemoMediaForDatasetExercise(ex);
+    return (
+      <div
+        key={`${ex.id}-${isFallback ? 'fb' : 'dir'}`}
+        className="p-3 bg-[#05070D]/85 border border-cyan-500/20 hover:border-[#00F0FF]/55 rounded-xl flex items-center justify-between gap-2.5"
+      >
+        <button
+          type="button"
+          onClick={() => {
+            feedbackEngine.playSelect();
+            setSelectedDemo({ name: ex.name, media });
+          }}
+          className="flex items-center gap-3 text-left min-w-0 flex-1"
+        >
+          <div className="relative w-12 h-12 rounded-lg overflow-hidden border border-[#00F0FF]/35 bg-[#0B1120] shrink-0 flex items-center justify-center">
+            {media.imageUrl ? (
+              <img
+                src={media.imageUrl}
+                alt={ex.name}
+                loading="lazy"
+                className="w-full h-full object-cover"
+              />
+            ) : (
+              <Sparkles className="w-4 h-4 text-[#00F0FF]" />
+            )}
+            <span className="absolute bottom-0.5 right-0.5 w-4 h-4 rounded-full bg-[#05070D]/90 flex items-center justify-center">
+              <Play className="w-2.5 h-2.5 text-[#00F0FF]" />
+            </span>
+          </div>
+
+          <div className="min-w-0 space-y-1">
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <span
+                className={`px-1.5 py-0.5 rounded font-mono text-[9px] font-extrabold border ${
+                  ex.isHomeCompatible
+                    ? 'border-[#00F0FF]/55 bg-[#00F0FF]/12 text-[#00F0FF]'
+                    : 'border-slate-500/40 bg-slate-800/80 text-slate-300'
+                }`}
+              >
+                {ex.isHomeCompatible ? '[HOME]' : '[GYM]'}
+              </span>
+              <span className="font-mono text-[10px] text-slate-400">
+                {ex.equipment} · {ex.movement_type}
+              </span>
+            </div>
+
+            <div className="font-display text-xs font-bold text-white truncate">
+              {ex.name}
+            </div>
+
+            <div className="flex flex-wrap gap-1">
+              <span className="px-1.5 py-0.5 rounded bg-[#00F0FF]/10 border border-[#00F0FF]/25 font-mono text-[9px] text-[#00F0FF]">
+                {ex.primary_muscle}
+              </span>
+              {ex.secondary_muscles.slice(0, 2).map((sec) => (
+                <span
+                  key={sec}
+                  className="px-1.5 py-0.5 rounded bg-white/[0.04] border border-white/10 font-mono text-[9px] text-slate-400"
+                >
+                  {sec}
+                </span>
+              ))}
+              {isFallback && (
+                <span className="px-1.5 py-0.5 rounded bg-[#8A2BE2]/20 border border-[#8A2BE2]/40 font-mono text-[9px] text-[#D8B4FE]">
+                  Synergy Fallback
+                </span>
+              )}
+            </div>
+          </div>
+        </button>
+
+        {onSelectDatasetExercise && (
+          <button
+            type="button"
+            onClick={() => {
+              feedbackEngine.playSetHit();
+              onSelectDatasetExercise(ex);
+            }}
+            className="min-h-[48px] px-3 rounded-xl border border-[#8A2BE2]/65 bg-[#8A2BE2]/20 hover:bg-[#8A2BE2]/35 text-[#E9D5FF] font-mono text-[10px] font-bold inline-flex items-center gap-1 shrink-0"
+          >
+            {mode === 'swap' ? (
+              <>
+                <ArrowLeftRight className="w-3.5 h-3.5" />
+                <span>SWAP</span>
+              </>
+            ) : (
+              <>
+                <PlusCircle className="w-3.5 h-3.5" />
+                <span>ADD</span>
+              </>
+            )}
+          </button>
+        )}
+      </div>
+    );
+  }
 
   return (
     <>
       <div
         onClick={onClose}
-        className="fixed inset-0 z-40 flex items-end sm:items-center justify-center bg-[#05070D]/90 backdrop-blur-md p-3 sm:p-4"
+        className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[#05070D]/90 backdrop-blur-md p-2 sm:p-4"
       >
         <motion.div
           initial={{ y: 20, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           onClick={(e) => e.stopPropagation()}
-          className="w-full max-w-md max-h-[88vh] flex flex-col"
+          className="w-full max-w-md max-h-[90vh] flex flex-col"
         >
-          <HudFrame showCrest variant="cyan" className="p-4 sm:p-5 pt-7 flex flex-col max-h-[86vh]">
-            <div className="flex items-start justify-between gap-2 border-b border-[#00F0FF]/25 pb-3 mb-3">
+          <HudFrame showCrest ornate variant="cyan" className="p-4 sm:p-5 pt-7 flex flex-col max-h-[88vh] space-y-3">
+            {/* Header */}
+            <div className="flex items-start justify-between gap-2 border-b border-[#00F0FF]/25 pb-3">
               <div className="flex items-start gap-2.5 min-w-0">
                 <SystemExclamationBadge variant="cyan" shape="square" />
                 <div className="min-w-0">
                   <div className="font-mono text-[10px] tracking-[0.2em] text-[#00F0FF] uppercase">
-                    RAPIDAPI EXERCISEDB // {sourceMode === 'live' ? 'LIVE 200+ DB' : 'OFFLINE VAULT'}
+                    {DATASET_COUNTS.total}-EXERCISE DB // {DATASET_COUNTS.homeTotal} HOME FIRST
                   </div>
                   <h2 className="font-display text-sm sm:text-base font-extrabold text-white truncate">
-                    EXERCISE VIDEO ARCHIVE
+                    {mode === 'swap' ? 'SWAP MOVEMENT ARCHIVE' : 'EXERCISE ARCHIVE'}
                   </h2>
                 </div>
               </div>
 
-              <div className="flex items-center gap-1.5 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => {
-                    feedbackEngine.playClick();
-                    setShowKeyInput((v) => !v);
-                  }}
-                  title="Configure RapidAPI Key for live search"
-                  className={`p-1.5 border rounded-[2px] transition-colors ${
-                    apiKey
-                      ? 'border-[#00F0FF]/60 bg-[#00F0FF]/15 text-[#00F0FF]'
-                      : 'border-[#223456] text-slate-400 hover:text-white'
-                  }`}
-                >
-                  <KeyRound className="w-4 h-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={onClose}
-                  aria-label="Close archive"
-                  className="p-1.5 border border-[#223456] hover:border-[#00F0FF]/60 text-slate-300 hover:text-[#00F0FF] rounded-[2px]"
-                >
-                  <X className="w-4 h-4" />
-                </button>
+              <button
+                type="button"
+                onClick={() => {
+                  feedbackEngine.playClick();
+                  onClose();
+                }}
+                aria-label="Close archive"
+                className="min-w-[48px] min-h-[48px] flex items-center justify-center border border-white/15 hover:border-[#00F0FF]/60 text-slate-300 hover:text-[#00F0FF] rounded-xl shrink-0"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Search Input */}
+            <div className="relative">
+              <Search className="w-4 h-4 text-[#00F0FF]/70 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search push-ups, chin-ups, dumbbell..."
+                className="w-full min-h-[48px] bg-[#05070D] border border-cyan-500/25 focus:border-[#00F0FF] pl-9 pr-3 text-xs font-mono text-white rounded-xl focus:outline-none"
+              />
+            </div>
+
+            {/* Primary Muscle Filter Pills */}
+            <div className="space-y-2">
+              <div className="flex gap-1.5 overflow-x-auto pb-1">
+                {DATASET_MUSCLE_FILTERS.map((m) => {
+                  const active = muscleFilter === m;
+                  return (
+                    <button
+                      key={m}
+                      type="button"
+                      onClick={() => {
+                        feedbackEngine.playSelect();
+                        setMuscleFilter(m);
+                      }}
+                      className={`min-h-[40px] px-3 rounded-xl border shrink-0 font-mono text-[11px] font-bold transition-all ${
+                        active
+                          ? 'border-[#00F0FF] bg-[#00F0FF]/18 text-white'
+                          : 'border-white/10 bg-black/40 text-slate-400 hover:text-white'
+                      }`}
+                    >
+                      {m}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Equipment Filter Pills */}
+              <div className="flex gap-1.5 overflow-x-auto pb-1">
+                {DATASET_EQUIPMENT_FILTERS.map((eq) => {
+                  const active = equipmentFilter === eq;
+                  const isHomeEq = eq === 'Bodyweight' || eq === 'Dumbbell';
+                  return (
+                    <button
+                      key={eq}
+                      type="button"
+                      onClick={() => {
+                        feedbackEngine.playSelect();
+                        setEquipmentFilter(eq);
+                      }}
+                      className={`min-h-[40px] px-3 rounded-xl border shrink-0 font-mono text-[10px] font-bold transition-all ${
+                        active
+                          ? 'border-[#8A2BE2] bg-[#8A2BE2]/25 text-white'
+                          : isHomeEq
+                          ? 'border-[#00F0FF]/30 bg-[#00F0FF]/5 text-[#00F0FF]'
+                          : 'border-white/10 bg-black/40 text-slate-400 hover:text-white'
+                      }`}
+                    >
+                      {eq}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
-            {showKeyInput && (
-              <div className="mb-3 p-2.5 bg-[#05070D] border border-[#8A2BE2]/55 rounded-[3px] space-y-2">
-                <div className="font-mono text-[10px] text-[#D8B4FE] uppercase">
-                  OPTIONAL RAPIDAPI KEY (STORED LOCALLY ON DEVICE)
-                </div>
-                <div className="flex gap-1.5">
-                  <input
-                    type="password"
-                    value={apiKey}
-                    onChange={(e) => setApiKey(e.target.value)}
-                    placeholder="Paste X-RapidAPI-Key for full 200+ live search"
-                    className="flex-1 bg-[#0B0E1B] border border-[#223456] focus:border-[#00F0FF] px-2.5 py-1.5 text-xs font-mono text-white rounded-[2px] focus:outline-none"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      saveRapidApiKey(apiKey);
-                      setShowKeyInput(false);
-                      void runSearch(query);
-                    }}
-                    className="px-3 py-1.5 font-mono text-[11px] border border-[#00F0FF] bg-[#00F0FF]/15 text-[#00F0FF] rounded-[2px]"
-                  >
-                    SAVE
-                  </button>
-                </div>
-              </div>
-            )}
+            {/* Count Banner */}
+            <div className="flex items-center justify-between px-1 font-mono text-[10px] text-slate-400">
+              <span>SHOWING {direct.length} EXERCISES (HOME FIRST)</span>
+              <span>{DATASET_COUNTS.bodyweightTotal} BW · {DATASET_COUNTS.dumbbellTotal} DB</span>
+            </div>
 
-            {/* Search Bar */}
-            <form onSubmit={handleSearchSubmit} className="flex gap-2 mb-3">
-              <div className="relative flex-1">
-                <Search className="w-3.5 h-3.5 text-[#00F0FF]/70 absolute left-2.5 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search push-up, split squat, curl..."
-                  className="w-full bg-[#05070D] border border-[#223456] focus:border-[#00F0FF] pl-8 pr-2.5 py-2 text-xs font-mono text-white rounded-[3px] focus:outline-none"
-                />
-              </div>
-              <button
-                type="submit"
-                className="px-3 py-2 border border-[#00F0FF] bg-[#00F0FF]/15 text-[#00F0FF] font-display text-[11px] font-bold rounded-[3px]"
-              >
-                SCAN
-              </button>
-            </form>
-
-            {errorMsg && (
-              <div className="mb-2 px-2.5 py-1.5 border border-[#FF2E63]/60 bg-[#FF2E63]/10 text-[11px] font-mono text-[#FF85A1] rounded-[2px]">
-                [!] {errorMsg}
-              </div>
-            )}
-
-            {/* Results List */}
+            {/* Scrollable Results List */}
             <div className="flex-1 overflow-y-auto space-y-2 pr-1">
-              {loading && (
-                <div className="py-6 text-center font-mono text-xs text-[#00F0FF] animate-pulse">
-                  [SCANNING EXERCISEDB ARCHIVE...]
-                </div>
-              )}
+              {direct.map((ex) => renderRow(ex, false))}
 
-              {!loading && results.length === 0 && (
-                <div className="py-6 text-center font-mono text-xs text-slate-400">
-                  <Database className="w-5 h-5 mx-auto mb-1.5 text-[#5B77A3]" />
-                  No exercises matched. Try another movement name or tap the Key icon for live search.
-                </div>
-              )}
-
-              {!loading &&
-                results.map((item) => (
-                  <div
-                    key={item.exerciseId}
-                    className="flex items-center justify-between gap-2.5 p-2 bg-[#05070D]/85 border border-[#223456] hover:border-[#00F0FF]/50 rounded-[3px]"
-                  >
-                    <button
-                      type="button"
-                      onClick={() => void handleOpenItem(item, false)}
-                      className="flex items-center gap-2.5 text-left min-w-0 flex-1"
-                    >
-                      <div className="relative w-12 h-12 rounded-[2px] overflow-hidden border border-[#00F0FF]/35 bg-[#0B0E1B] shrink-0">
-                        {item.imageUrl ? (
-                          <img
-                            src={item.imageUrl}
-                            alt={item.name}
-                            loading="lazy"
-                            className="w-full h-full object-cover"
-                          />
-                        ) : (
-                          <Sparkles className="w-4 h-4 text-[#00F0FF] m-auto mt-4" />
-                        )}
-                        <span className="absolute bottom-0.5 right-0.5 w-4 h-4 rounded-full bg-[#05070D]/85 flex items-center justify-center">
-                          <Play className="w-2.5 h-2.5 text-[#00F0FF]" />
-                        </span>
-                      </div>
-
-                      <div className="min-w-0">
-                        <div className="font-display text-xs font-bold text-white truncate">
-                          {item.name}
-                        </div>
-                        <div className="font-mono text-[10px] text-[#00F0FF]">
-                          Tap for HD Video &amp; Steps
-                        </div>
-                      </div>
-                    </button>
-
-                    {onAddExercise && (
-                      <button
-                        type="button"
-                        onClick={() => void handleOpenItem(item, true)}
-                        title="Add to Active Dungeon"
-                        className="px-2 py-1.5 border border-[#8A2BE2]/65 bg-[#8A2BE2]/20 hover:bg-[#8A2BE2]/35 text-[#E9D5FF] font-mono text-[10px] rounded-[2px] inline-flex items-center gap-1 shrink-0"
-                      >
-                        <PlusCircle className="w-3.5 h-3.5" />
-                        ADD
-                      </button>
-                    )}
+              {direct.length === 0 && secondaryFallbacks.length > 0 && (
+                <div className="space-y-2">
+                  <div className="p-3 rounded-xl border border-[#8A2BE2]/40 bg-[#8A2BE2]/12 font-mono text-[11px] text-[#D8B4FE]">
+                    No direct {equipmentFilter} {muscleFilter} exercises in dataset — showing
+                    recommended secondary-muscle matches:
                   </div>
-                ))}
+                  {secondaryFallbacks.map((ex) => renderRow(ex, true))}
+                </div>
+              )}
+
+              {direct.length === 0 && secondaryFallbacks.length === 0 && (
+                <div className="py-8 text-center font-mono text-xs text-slate-400">
+                  <Database className="w-5 h-5 mx-auto mb-1.5 text-slate-500" />
+                  No exercises matched that filter combination.
+                </div>
+              )}
             </div>
           </HudFrame>
         </motion.div>

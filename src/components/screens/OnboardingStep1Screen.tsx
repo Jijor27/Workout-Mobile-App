@@ -1,7 +1,8 @@
 import { Building2, Dumbbell, Flame, Home, Shield, Target } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { DATASET_COUNTS } from '../../data/exerciseDatasetAdapter';
 import { useSystem } from '../../context/SystemContext';
-import { HomeEquipmentTag, TrainingInterest } from '../../types/system';
+import { TrainingInterest } from '../../types/system';
 import { feedbackEngine } from '../../utils/feedback';
 import { HudFrame, SystemBracketButton } from '../HudPrimitives';
 
@@ -14,7 +15,7 @@ const INTEREST_CARDS: Array<{
   {
     id: 'hypertrophy',
     label: 'HYPERTROPHY',
-    metric: '10–14 sets/wk · RIR 1–2',
+    metric: 'Compound 4×8-12 · Iso 3×12-18',
     icon: Dumbbell,
   },
   {
@@ -26,7 +27,7 @@ const INTEREST_CARDS: Array<{
   {
     id: 'fat_loss',
     label: 'FAT LOSS',
-    metric: 'Muscle retention · High density',
+    metric: 'High density · Short rest',
     icon: Flame,
   },
 ];
@@ -34,23 +35,7 @@ const INTEREST_CARDS: Array<{
 export function OnboardingStep1Screen() {
   const { state, updateCalibration, completeOnboardingStep1 } = useSystem();
   const cal = state.calibration;
-  const isPureBodyweight = cal.homeGear.length === 1 && cal.homeGear[0] === 'bodyweight';
-
-  function selectNoEquipmentOnly() {
-    feedbackEngine.playSelect();
-    updateCalibration({ homeGear: ['bodyweight'] });
-  }
-
-  function toggleEquipment(tag: Exclude<HomeEquipmentTag, 'bodyweight'>) {
-    feedbackEngine.playSelect();
-    const exists = cal.homeGear.includes(tag);
-    const next = exists
-      ? cal.homeGear.filter((g) => g !== tag)
-      : [...cal.homeGear, tag];
-    updateCalibration({
-      homeGear: next.includes('bodyweight') ? next : ['bodyweight', ...next],
-    });
-  }
+  const hasDumbbells = cal.homeGear.includes('dumbbells');
 
   return (
     <motion.div
@@ -72,7 +57,7 @@ export function OnboardingStep1Screen() {
           TRAINING ARENA & GOAL
         </h1>
         <p className="font-mono text-xs text-slate-400">
-          REAWAKEN prioritizes zero-excuse home hypertrophy by default.
+          Home-Workout priority powered by our {DATASET_COUNTS.total}-exercise scientific dataset.
         </p>
       </div>
 
@@ -94,7 +79,7 @@ export function OnboardingStep1Screen() {
               feedbackEngine.playSelect();
               updateCalibration({ environment: 'home' });
             }}
-            className={`min-h-[84px] p-4 rounded-xl border text-left transition-all flex flex-col justify-between ${
+            className={`min-h-[88px] p-4 rounded-xl border text-left transition-all flex flex-col justify-between ${
               cal.environment === 'home'
                 ? 'border-[#00F0FF] bg-[#00F0FF]/15 text-white shadow-[0_0_20px_rgba(0,240,255,0.2)]'
                 : 'border-white/10 bg-black/40 text-slate-400 hover:text-white'
@@ -110,7 +95,7 @@ export function OnboardingStep1Screen() {
                 HOME WORKOUT
               </div>
               <div className="font-mono text-[10px] opacity-80 mt-0.5">
-                Bodyweight & Gear
+                {DATASET_COUNTS.homeTotal} Home Movements
               </div>
             </div>
           </button>
@@ -121,7 +106,7 @@ export function OnboardingStep1Screen() {
               feedbackEngine.playSelect();
               updateCalibration({ environment: 'gym' });
             }}
-            className={`min-h-[84px] p-4 rounded-xl border text-left transition-all flex flex-col justify-between ${
+            className={`min-h-[88px] p-4 rounded-xl border text-left transition-all flex flex-col justify-between ${
               cal.environment === 'gym'
                 ? 'border-[#00F0FF] bg-[#00F0FF]/15 text-white shadow-[0_0_20px_rgba(0,240,255,0.2)]'
                 : 'border-white/10 bg-black/40 text-slate-400 hover:text-white'
@@ -137,54 +122,66 @@ export function OnboardingStep1Screen() {
                 GYM ARENA
               </div>
               <div className="font-mono text-[10px] opacity-80 mt-0.5">
-                Cables & Free Weights
+                All {DATASET_COUNTS.total} Movements
               </div>
             </div>
           </button>
         </div>
 
-        {/* Home Equipment Chips */}
+        {/* Home Mode Sub-Selector: No Equipment (23 BW) vs Home Gear (40 BW + DB) */}
         {cal.environment === 'home' && (
-          <div className="pt-2 border-t border-white/10 space-y-2.5">
+          <div className="pt-3 border-t border-white/10 space-y-2.5">
             <div className="font-mono text-[10px] tracking-[0.16em] text-slate-400 uppercase">
-              HOME GEAR AVAILABLE
+              HOME EQUIPMENT POOL
             </div>
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <button
                 type="button"
-                onClick={selectNoEquipmentOnly}
-                className={`min-h-[48px] px-3 rounded-xl border font-mono text-xs font-semibold transition-all ${
-                  isPureBodyweight
-                    ? 'border-[#00F0FF] bg-[#00F0FF]/15 text-[#00F0FF]'
-                    : 'border-white/10 bg-black/40 text-slate-300'
+                onClick={() => {
+                  feedbackEngine.playSelect();
+                  updateCalibration({ homeGear: ['bodyweight'] });
+                }}
+                className={`min-h-[54px] px-3.5 py-2.5 rounded-xl border text-left transition-all flex items-center justify-between gap-2 ${
+                  !hasDumbbells
+                    ? 'border-[#00F0FF] bg-[#00F0FF]/15 text-white shadow-[0_0_16px_rgba(0,240,255,0.18)]'
+                    : 'border-white/10 bg-black/40 text-slate-400 hover:text-white'
                 }`}
               >
-                No Equipment (BW)
+                <div>
+                  <div className="font-display text-xs font-bold">No Equipment (BW)</div>
+                  <div className="font-mono text-[10px] opacity-80">
+                    {DATASET_COUNTS.bodyweightTotal} Bodyweight exercises
+                  </div>
+                </div>
+                <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-[#00F0FF]/15 text-[#00F0FF]">
+                  {DATASET_COUNTS.bodyweightTotal}
+                </span>
               </button>
 
-              {(
-                [
-                  { id: 'dumbbells', label: 'Dumbbells' },
-                  { id: 'pullup_bar', label: 'Pull-Up Bar' },
-                  { id: 'bands', label: 'Bands / Towel' },
-                ] as const
-              ).map((gear) => {
-                const active = cal.homeGear.includes(gear.id);
-                return (
-                  <button
-                    key={gear.id}
-                    type="button"
-                    onClick={() => toggleEquipment(gear.id)}
-                    className={`min-h-[48px] px-3 rounded-xl border font-mono text-xs font-semibold transition-all ${
-                      active
-                        ? 'border-[#00F0FF] bg-[#00F0FF]/15 text-white'
-                        : 'border-white/10 bg-black/40 text-slate-400 hover:text-white'
-                    }`}
-                  >
-                    {gear.label}
-                  </button>
-                );
-              })}
+              <button
+                type="button"
+                onClick={() => {
+                  feedbackEngine.playSelect();
+                  updateCalibration({ homeGear: ['bodyweight', 'dumbbells'] });
+                }}
+                className={`min-h-[54px] px-3.5 py-2.5 rounded-xl border text-left transition-all flex items-center justify-between gap-2 ${
+                  hasDumbbells
+                    ? 'border-[#00F0FF] bg-[#00F0FF]/15 text-white shadow-[0_0_16px_rgba(0,240,255,0.18)]'
+                    : 'border-white/10 bg-black/40 text-slate-400 hover:text-white'
+                }`}
+              >
+                <div>
+                  <div className="font-display text-xs font-bold">
+                    Home Gear (BW + Dumbbells)
+                  </div>
+                  <div className="font-mono text-[10px] opacity-80">
+                    {DATASET_COUNTS.homeTotal} Home exercises
+                  </div>
+                </div>
+                <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-[#00F0FF]/15 text-[#00F0FF]">
+                  {DATASET_COUNTS.homeTotal}
+                </span>
+              </button>
             </div>
           </div>
         )}

@@ -12,6 +12,7 @@ import {
   computeScientificProtocol,
   createActiveDungeonFromDay,
   createBaselineRadarStats,
+  createDungeonExerciseFromDataset,
   createInitialDailyQuest,
   generateQuestPlan,
   getRankForLevel,
@@ -20,6 +21,7 @@ import {
   getXpForNextLevel,
   RANK_META,
 } from '../data/questEngine';
+import { AdaptedDatasetExercise } from '../data/exerciseDatasetAdapter';
 import {
   applyDungeonToRecovery,
   createInitialMuscleRecovery,
@@ -181,9 +183,16 @@ function loadPersistedState(): SystemAriseState {
       parsed.muscleRecovery ?? defaults.muscleRecovery
     );
 
+    const needsPlanUpgrade = !parsed.questPlan?.days?.[0]?.exercises?.[0]?.datasetEquipment;
+    const upgradedPlan =
+      needsPlanUpgrade && parsed.calibration
+        ? generateQuestPlan(parsed.calibration)
+        : parsed.questPlan ?? defaults.questPlan;
+
     return {
       ...defaults,
       ...parsed,
+      questPlan: upgradedPlan,
       auth: {
         ...defaults.auth,
         ...parsed.auth,
@@ -246,6 +255,11 @@ interface SystemContextValue {
   finishDungeon: () => DungeonRewardSummary | null;
   retreatDungeon: () => void;
   addExerciseToActiveDungeon: (meta: ExerciseMediaMeta) => void;
+  addDatasetExerciseToDungeon: (exercise: AdaptedDatasetExercise) => void;
+  swapDungeonExercise: (
+    targetExerciseId: string,
+    replacement: AdaptedDatasetExercise
+  ) => void;
   incrementDailyTask: (taskId: DailyQuestTask['id'], overrideValue?: number) => void;
   claimDailyQuestReward: () => void;
   togglePenaltyZonePreview: () => void;
@@ -790,6 +804,65 @@ export function SystemProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
+  const addDatasetExerciseToDungeon = useCallback(
+    (exercise: AdaptedDatasetExercise) => {
+      feedbackEngine.playSystemVerify();
+      setState((prev) => {
+        if (!prev.activeDungeon) return prev;
+        const nextEx = createDungeonExerciseFromDataset(exercise, prev.calibration, 0);
+        const duplicate = prev.activeDungeon.exercises.some((e) => e.id === nextEx.id);
+        const safeEx = duplicate
+          ? { ...nextEx, id: `${nextEx.id}-${Date.now()}` }
+          : nextEx;
+
+        return {
+          ...prev,
+          activeDungeon: {
+            ...prev.activeDungeon,
+            exercises: [...prev.activeDungeon.exercises, safeEx],
+            xpReward: prev.activeDungeon.xpReward + 35,
+          },
+        };
+      });
+    },
+    []
+  );
+
+  const swapDungeonExercise = useCallback(
+    (targetExerciseId: string, replacement: AdaptedDatasetExercise) => {
+      feedbackEngine.playSystemVerify();
+      setState((prev) => {
+        if (!prev.activeDungeon) return prev;
+        const target = prev.activeDungeon.exercises.find((e) => e.id === targetExerciseId);
+        const completedCount = target
+          ? target.sets.filter((s) => s.completed).length
+          : 0;
+        const nextEx = createDungeonExerciseFromDataset(
+          replacement,
+          prev.calibration,
+          completedCount
+        );
+        const duplicate = prev.activeDungeon.exercises.some(
+          (e) => e.id === nextEx.id && e.id !== targetExerciseId
+        );
+        const safeEx = duplicate
+          ? { ...nextEx, id: `${nextEx.id}-${Date.now()}` }
+          : nextEx;
+
+        return {
+          ...prev,
+          activeDungeon: {
+            ...prev.activeDungeon,
+            exercises: prev.activeDungeon.exercises.map((e) =>
+              e.id === targetExerciseId ? safeEx : e
+            ),
+          },
+        };
+      });
+    },
+    []
+  );
+
   const incrementDailyTask = useCallback(
     (taskId: DailyQuestTask['id'], overrideValue?: number) => {
       feedbackEngine.playSetHit();
@@ -1141,6 +1214,8 @@ export function SystemProvider({ children }: { children: ReactNode }) {
     finishDungeon,
     retreatDungeon,
     addExerciseToActiveDungeon,
+    addDatasetExerciseToDungeon,
+    swapDungeonExercise,
     incrementDailyTask,
     claimDailyQuestReward,
     togglePenaltyZonePreview,

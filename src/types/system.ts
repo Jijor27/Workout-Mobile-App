@@ -117,11 +117,31 @@ export interface HunterProfile {
   theme: ThemeId;
 }
 
+export type DatasetEquipment = 'Bodyweight' | 'Dumbbell' | 'Barbell' | 'Cable' | 'Machine';
+export type DatasetMovementType = 'Compound' | 'Isolation';
+export type DatasetMuscleGroup =
+  | 'Chest'
+  | 'Back'
+  | 'Shoulders'
+  | 'Quads'
+  | 'Glutes'
+  | 'Hamstrings'
+  | 'Calves'
+  | 'Biceps'
+  | 'Triceps'
+  | 'Core';
+
 export interface QuestExerciseTemplate {
   id: string;
   name: string;
   environment: TrainingEnvironment;
   equipmentLabel: string;
+  isHomeCompatible?: boolean;
+  datasetEquipment?: DatasetEquipment;
+  movementType?: DatasetMovementType;
+  primaryMuscleLabel?: DatasetMuscleGroup;
+  secondaryMuscles?: string[];
+  isSecondaryFallback?: boolean;
   primaryMuscles: MuscleGroup[];
   movementPattern: 'push' | 'pull' | 'legs_quad' | 'legs_hinge' | 'arms' | 'core' | 'plyo';
   sets: number;
@@ -171,6 +191,11 @@ export interface ActiveDungeonExercise {
   id: string;
   name: string;
   equipmentLabel: string;
+  isHomeCompatible?: boolean;
+  datasetEquipment?: DatasetEquipment;
+  movementType?: DatasetMovementType;
+  primaryMuscleLabel?: DatasetMuscleGroup;
+  secondaryMuscles?: string[];
   primaryMuscles: MuscleGroup[];
   repRange: string;
   targetRir: string;

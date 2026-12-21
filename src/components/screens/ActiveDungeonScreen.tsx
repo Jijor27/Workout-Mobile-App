@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
+  ArrowLeftRight,
   Check,
   Database,
   Ghost,
@@ -14,6 +15,12 @@ import {
   Swords,
   Timer,
 } from 'lucide-react';
+import {
+  findDatasetExerciseByIdOrName,
+  getHomeFilterMode,
+  getSameMuscleAlternatives,
+  resolveDemoMediaForDatasetExercise,
+} from '../../data/exerciseDatasetAdapter';
 import { ExerciseMediaMeta, getExerciseMedia } from '../../data/exerciseMedia';
 import { useSystem } from '../../context/SystemContext';
 import { feedbackEngine } from '../../utils/feedback';
@@ -33,7 +40,8 @@ export function ActiveDungeonScreen() {
     updateDungeonSetValues,
     finishDungeon,
     retreatDungeon,
-    addExerciseToActiveDungeon,
+    addDatasetExerciseToDungeon,
+    swapDungeonExercise,
     setActiveScreen,
   } = useSystem();
 
@@ -45,7 +53,8 @@ export function ActiveDungeonScreen() {
   const [restTotal, setRestTotal] = useState(60);
   const [timerActive, setTimerActive] = useState(false);
 
-  const [showArchiveModal, setShowArchiveModal] = useState(false);
+  const [archiveMode, setArchiveMode] = useState<'closed' | 'add' | 'swap'>('closed');
+  const [showSwapSheet, setShowSwapSheet] = useState(false);
   const [showCueSheet, setShowCueSheet] = useState(false);
   const [demoModal, setDemoModal] = useState<{
     name: string;
@@ -67,7 +76,6 @@ export function ActiveDungeonScreen() {
     return () => window.clearInterval(interval);
   }, [timerActive]);
 
-  // Clamp exercise index if exercises list shrinks/changes
   useEffect(() => {
     if (!dungeon) {
       setSelectedExIndex(0);
@@ -79,6 +87,19 @@ export function ActiveDungeonScreen() {
       setSelectedExIndex(Math.max(0, dungeon.exercises.length - 1));
     }
   }, [dungeon, selectedExIndex]);
+
+  const currentEx = dungeon ? (dungeon.exercises[selectedExIndex] ?? dungeon.exercises[0]) : undefined;
+  const preferredMode = getHomeFilterMode(state.calibration);
+
+  const sameMuscleAlternatives = useMemo(() => {
+    if (!currentEx) return [];
+    return getSameMuscleAlternatives({
+      currentNameOrId: currentEx.id,
+      primaryMuscle: currentEx.primaryMuscleLabel,
+      fallbackMuscleGroup: currentEx.primaryMuscles[0],
+      preferredMode,
+    });
+  }, [currentEx, preferredMode]);
 
   if (!dungeon) {
     const days = state.questPlan?.days ?? [];
@@ -133,7 +154,6 @@ export function ActiveDungeonScreen() {
     0
   );
 
-  const currentEx = dungeon.exercises[selectedExIndex] ?? dungeon.exercises[0];
   const shadowPr = currentEx ? state.personalRecords[currentEx.id] : undefined;
 
   function handleToggleSet(exId: string, setNumber: number) {
@@ -153,6 +173,13 @@ export function ActiveDungeonScreen() {
 
   const restPct =
     restTotal > 0 ? Math.round(((restTotal - restRemaining) / restTotal) * 100) : 0;
+
+  const isHomeCompatible = currentEx
+    ? currentEx.isHomeCompatible ??
+      (!currentEx.equipmentLabel.includes('BARBELL') &&
+        !currentEx.equipmentLabel.includes('CABLE') &&
+        !currentEx.equipmentLabel.includes('MACHINE'))
+    : true;
 
   return (
     <motion.div
@@ -176,9 +203,9 @@ export function ActiveDungeonScreen() {
             type="button"
             onClick={() => {
               feedbackEngine.playClick();
-              setShowArchiveModal(true);
+              setArchiveMode('add');
             }}
-            aria-label="Add exercise from archive"
+            aria-label="Add exercise from 80-exercise archive"
             className="min-w-[48px] min-h-[48px] px-3 rounded-xl border border-cyan-500/25 bg-[#0B1120]/90 inline-flex items-center gap-1.5 font-mono text-xs text-[#00F0FF]"
           >
             <Database className="w-4 h-4" />
@@ -243,17 +270,29 @@ export function ActiveDungeonScreen() {
       {/* FOCUS MODE: Single Exercise Card */}
       {currentEx && (
         <HudFrame className="p-4 sm:p-5 space-y-4">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <div className="font-mono text-[10px] tracking-[0.18em] text-[#00F0FF] uppercase">
-                {currentEx.primaryMuscles.join(' / ')} · {currentEx.equipmentLabel}
+          <div className="space-y-2.5">
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0 space-y-1">
+                <div className="flex items-center gap-1.5 flex-wrap">
+                  <span
+                    className={`px-1.5 py-0.5 rounded font-mono text-[9px] font-extrabold border ${
+                      isHomeCompatible
+                        ? 'border-[#00F0FF]/55 bg-[#00F0FF]/12 text-[#00F0FF]'
+                        : 'border-slate-500/40 bg-slate-800/80 text-slate-300'
+                    }`}
+                  >
+                    {isHomeCompatible ? '[HOME]' : '[GYM]'}
+                  </span>
+                  <span className="font-mono text-[10px] tracking-[0.14em] text-[#00F0FF] uppercase">
+                    {currentEx.primaryMuscleLabel ?? currentEx.primaryMuscles[0]} ·{' '}
+                    {currentEx.datasetEquipment ?? currentEx.equipmentLabel}
+                  </span>
+                </div>
+                <h2 className="font-display text-xl font-black text-white leading-tight">
+                  {currentEx.name}
+                </h2>
               </div>
-              <h2 className="font-display text-xl font-black text-white mt-0.5 leading-tight">
-                {currentEx.name}
-              </h2>
-            </div>
 
-            <div className="flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
                 onClick={() => {
@@ -261,26 +300,46 @@ export function ActiveDungeonScreen() {
                   setShowCueSheet(true);
                 }}
                 aria-label="Form cue and overload rule"
-                className="min-w-[48px] min-h-[48px] rounded-xl border border-white/10 bg-black/40 flex items-center justify-center text-slate-300 hover:text-white"
+                className="min-w-[48px] min-h-[48px] rounded-xl border border-white/10 bg-black/40 flex items-center justify-center text-slate-300 hover:text-white shrink-0"
               >
                 <Info className="w-4 h-4" />
               </button>
+            </div>
+
+            {/* Action Bar: 1-Tap Swap + HD Demo */}
+            <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => {
                   feedbackEngine.playSelect();
+                  setShowSwapSheet(true);
+                }}
+                className="min-h-[48px] px-3 rounded-xl border border-[#8A2BE2]/50 bg-[#8A2BE2]/15 text-[#E9D5FF] inline-flex items-center justify-center gap-1.5 font-mono text-xs font-bold"
+              >
+                <ArrowLeftRight className="w-3.5 h-3.5" />
+                <span>SWAP MOVEMENT</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  feedbackEngine.playSelect();
+                  const ds =
+                    findDatasetExerciseByIdOrName(currentEx.id) ??
+                    findDatasetExerciseByIdOrName(currentEx.name);
                   setDemoModal({
                     name: currentEx.name,
                     media:
                       currentEx.customMedia ??
-                      getExerciseMedia(currentEx.id, currentEx.mediaKey),
+                      (ds
+                        ? resolveDemoMediaForDatasetExercise(ds)
+                        : getExerciseMedia(currentEx.id, currentEx.mediaKey)),
                   });
                 }}
-                aria-label="Play form video"
-                className="min-h-[48px] px-3.5 rounded-xl border border-cyan-500/35 bg-[#00F0FF]/10 text-[#00F0FF] inline-flex items-center gap-1.5 font-mono text-xs font-bold"
+                className="min-h-[48px] px-3 rounded-xl border border-cyan-500/35 bg-[#00F0FF]/10 text-[#00F0FF] inline-flex items-center justify-center gap-1.5 font-mono text-xs font-bold"
               >
                 <Play className="w-3.5 h-3.5" />
-                <span>DEMO</span>
+                <span>FORM DEMO</span>
               </button>
             </div>
           </div>
@@ -299,7 +358,8 @@ export function ActiveDungeonScreen() {
                 ) : (
                   <>
                     <span className="text-[#D8B4FE] font-bold">GHOST TARGET: </span>
-                    {currentEx.repRange} REPS · RIR {currentEx.targetRir}
+                    {currentEx.repRange} REPS · RIR {currentEx.targetRir} ·{' '}
+                    {currentEx.restSeconds}s REST
                   </>
                 )}
               </div>
@@ -322,7 +382,6 @@ export function ActiveDungeonScreen() {
                     SET 0{s.setNumber}
                   </span>
 
-                  {/* Load & Reps Adjusters */}
                   <div className="flex items-center gap-2">
                     <div className="flex items-center rounded-xl border border-white/10 bg-black/50">
                       <button
@@ -476,7 +535,7 @@ export function ActiveDungeonScreen() {
         </div>
       )}
 
-      {/* Modals & Sheets */}
+      {/* HD Demo Modal */}
       {demoModal && (
         <ExerciseDemoModal
           exerciseName={demoModal.name}
@@ -485,15 +544,86 @@ export function ActiveDungeonScreen() {
         />
       )}
 
+      {/* 80-Exercise Archive Modal (Add or Swap any movement) */}
       <ExerciseArchiveModal
-        isOpen={showArchiveModal}
-        onClose={() => setShowArchiveModal(false)}
-        onAddExercise={(meta) => {
-          addExerciseToActiveDungeon(meta);
-          setShowArchiveModal(false);
+        isOpen={archiveMode !== 'closed'}
+        mode={archiveMode === 'swap' ? 'swap' : 'add'}
+        initialMuscle={currentEx?.primaryMuscleLabel ?? 'All'}
+        onClose={() => setArchiveMode('closed')}
+        onSelectDatasetExercise={(selected) => {
+          if (archiveMode === 'swap' && currentEx) {
+            swapDungeonExercise(currentEx.id, selected);
+          } else {
+            addDatasetExerciseToDungeon(selected);
+          }
+          setArchiveMode('closed');
         }}
       />
 
+      {/* 1-Tap Same-Muscle Swap BottomSheet */}
+      <BottomSheet
+        isOpen={showSwapSheet && Boolean(currentEx)}
+        onClose={() => setShowSwapSheet(false)}
+        eyebrow={`SAME-MUSCLE ALTERNATIVES // ${currentEx?.primaryMuscleLabel ?? currentEx?.primaryMuscles[0] ?? ''}`}
+        title="1-Tap Movement Swap"
+      >
+        <div className="space-y-2.5">
+          {sameMuscleAlternatives.slice(0, 8).map(({ exercise, isSecondaryFallback }) => (
+            <button
+              key={exercise.id}
+              type="button"
+              onClick={() => {
+                if (!currentEx) return;
+                swapDungeonExercise(currentEx.id, exercise);
+                setShowSwapSheet(false);
+              }}
+              className="w-full min-h-[60px] p-3.5 rounded-xl border border-cyan-500/20 bg-black/50 hover:border-[#00F0FF] flex items-center justify-between gap-2 text-left transition-all"
+            >
+              <div className="min-w-0 space-y-1">
+                <div className="flex items-center gap-1.5">
+                  <span
+                    className={`px-1.5 py-0.5 rounded font-mono text-[9px] font-extrabold border ${
+                      exercise.isHomeCompatible
+                        ? 'border-[#00F0FF]/55 bg-[#00F0FF]/12 text-[#00F0FF]'
+                        : 'border-slate-500/40 bg-slate-800/80 text-slate-300'
+                    }`}
+                  >
+                    {exercise.isHomeCompatible ? '[HOME]' : '[GYM]'}
+                  </span>
+                  <span className="font-mono text-[10px] text-slate-400">
+                    {exercise.equipment} · {exercise.movement_type}
+                  </span>
+                  {isSecondaryFallback && (
+                    <span className="font-mono text-[9px] text-[#D8B4FE]">
+                      Synergy
+                    </span>
+                  )}
+                </div>
+                <div className="font-display text-xs font-bold text-white truncate">
+                  {exercise.name}
+                </div>
+              </div>
+
+              <span className="px-2.5 py-1 rounded-lg border border-[#8A2BE2]/50 bg-[#8A2BE2]/20 font-mono text-[10px] font-bold text-[#E9D5FF] shrink-0">
+                SWAP
+              </span>
+            </button>
+          ))}
+
+          <button
+            type="button"
+            onClick={() => {
+              setShowSwapSheet(false);
+              setArchiveMode('swap');
+            }}
+            className="w-full min-h-[48px] rounded-xl border border-white/15 bg-white/5 font-mono text-xs text-slate-200 hover:text-white"
+          >
+            BROWSE ALL 80 EXERCISES IN ARCHIVE →
+          </button>
+        </div>
+      </BottomSheet>
+
+      {/* Coaching Cue Sheet */}
       <BottomSheet
         isOpen={showCueSheet && Boolean(currentEx)}
         onClose={() => setShowCueSheet(false)}
@@ -502,6 +632,24 @@ export function ActiveDungeonScreen() {
       >
         {currentEx && (
           <div className="space-y-3">
+            {currentEx.secondaryMuscles && currentEx.secondaryMuscles.length > 0 && (
+              <div className="p-3 rounded-xl border border-white/10 bg-black/40">
+                <div className="font-mono text-[10px] text-slate-400 mb-1.5">
+                  SECONDARY SYNERGISTS
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {currentEx.secondaryMuscles.map((m) => (
+                    <span
+                      key={m}
+                      className="px-2 py-0.5 rounded border border-white/10 bg-white/5 font-mono text-[10px] text-slate-300"
+                    >
+                      {m}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
             <div className="p-4 rounded-xl border border-cyan-500/20 bg-black/40 space-y-1">
               <div className="font-display text-xs font-bold text-[#00F0FF]">
                 COACHING CUE

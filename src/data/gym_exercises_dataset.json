@@ -1,0 +1,790 @@
+{
+  "version": "1.0",
+  "total_exercises": 80,
+  "exercises": [
+    {
+      "name": "Flat Barbell Bench Press",
+      "primary_muscle": "Chest",
+      "secondary_muscles": [
+        "Anterior Deltoids",
+        "Triceps"
+      ],
+      "equipment": "Barbell",
+      "movement_type": "Compound"
+    },
+    {
+      "name": "Incline Barbell Bench Press",
+      "primary_muscle": "Chest",
+      "secondary_muscles": [
+        "Anterior Deltoids",
+        "Triceps"
+      ],
+      "equipment": "Barbell",
+      "movement_type": "Compound"
+    },
+    {
+      "name": "Decline Barbell Bench Press",
+      "primary_muscle": "Chest",
+      "secondary_muscles": [
+        "Triceps",
+        "Anterior Deltoids"
+      ],
+      "equipment": "Barbell",
+      "movement_type": "Compound"
+    },
+    {
+      "name": "Dumbbell Flyes",
+      "primary_muscle": "Chest",
+      "secondary_muscles": [
+        "Anterior Deltoids"
+      ],
+      "equipment": "Dumbbell",
+      "movement_type": "Isolation"
+    },
+    {
+      "name": "Dumbbell Pullover",
+      "primary_muscle": "Chest",
+      "secondary_muscles": [
+        "Lats",
+        "Triceps",
+        "Serratus Anterior"
+      ],
+      "equipment": "Dumbbell",
+      "movement_type": "Compound"
+    },
+    {
+      "name": "Pec Deck Fly",
+      "primary_muscle": "Chest",
+      "secondary_muscles": [
+        "Anterior Deltoids"
+      ],
+      "equipment": "Machine",
+      "movement_type": "Isolation"
+    },
+    {
+      "name": "Cable Crossover",
+      "primary_muscle": "Chest",
+      "secondary_muscles": [
+        "Anterior Deltoids"
+      ],
+      "equipment": "Cable",
+      "movement_type": "Isolation"
+    },
+    {
+      "name": "Seated Chest Press Machine",
+      "primary_muscle": "Chest",
+      "secondary_muscles": [
+        "Anterior Deltoids",
+        "Triceps"
+      ],
+      "equipment": "Machine",
+      "movement_type": "Compound"
+    },
+    {
+      "name": "Smith Machine Bench Press",
+      "primary_muscle": "Chest",
+      "secondary_muscles": [
+        "Anterior Deltoids",
+        "Triceps"
+      ],
+      "equipment": "Machine",
+      "movement_type": "Compound"
+    },
+    {
+      "name": "Push-Ups",
+      "primary_muscle": "Chest",
+      "secondary_muscles": [
+        "Anterior Deltoids",
+        "Triceps",
+        "Core"
+      ],
+      "equipment": "Bodyweight",
+      "movement_type": "Compound"
+    },
+    {
+      "name": "Chest Dips",
+      "primary_muscle": "Chest",
+      "secondary_muscles": [
+        "Triceps",
+        "Anterior Deltoids"
+      ],
+      "equipment": "Bodyweight",
+      "movement_type": "Compound"
+    },
+    {
+      "name": "Decline Push-Ups",
+      "primary_muscle": "Chest",
+      "secondary_muscles": [
+        "Anterior Deltoids",
+        "Triceps",
+        "Core"
+      ],
+      "equipment": "Bodyweight",
+      "movement_type": "Compound"
+    },
+    {
+      "name": "Barbell Deadlift",
+      "primary_muscle": "Back",
+      "secondary_muscles": [
+        "Glutes",
+        "Hamstrings",
+        "Traps",
+        "Forearms",
+        "Core"
+      ],
+      "equipment": "Barbell",
+      "movement_type": "Compound"
+    },
+    {
+      "name": "Bent-Over Barbell Row",
+      "primary_muscle": "Back",
+      "secondary_muscles": [
+        "Biceps",
+        "Rear Deltoids",
+        "Traps",
+        "Core"
+      ],
+      "equipment": "Barbell",
+      "movement_type": "Compound"
+    },
+    {
+      "name": "Single-Arm Dumbbell Row",
+      "primary_muscle": "Back",
+      "secondary_muscles": [
+        "Biceps",
+        "Rear Deltoids",
+        "Traps"
+      ],
+      "equipment": "Dumbbell",
+      "movement_type": "Compound"
+    },
+    {
+      "name": "T-Bar Row",
+      "primary_muscle": "Back",
+      "secondary_muscles": [
+        "Biceps",
+        "Rear Deltoids",
+        "Traps"
+      ],
+      "equipment": "Barbell",
+      "movement_type": "Compound"
+    },
+    {
+      "name": "Dumbbell Shrugs",
+      "primary_muscle": "Back",
+      "secondary_muscles": [
+        "Forearms"
+      ],
+      "equipment": "Dumbbell",
+      "movement_type": "Isolation"
+    },
+    {
+      "name": "Lat Pulldown",
+      "primary_muscle": "Back",
+      "secondary_muscles": [
+        "Biceps",
+        "Rear Deltoids"
+      ],
+      "equipment": "Cable",
+      "movement_type": "Compound"
+    },
+    {
+      "name": "Seated Cable Row",
+      "primary_muscle": "Back",
+      "secondary_muscles": [
+        "Biceps",
+        "Rear Deltoids",
+        "Traps"
+      ],
+      "equipment": "Cable",
+      "movement_type": "Compound"
+    },
+    {
+      "name": "Straight-Arm Pulldown",
+      "primary_muscle": "Back",
+      "secondary_muscles": [
+        "Triceps",
+        "Rear Deltoids",
+        "Core"
+      ],
+      "equipment": "Cable",
+      "movement_type": "Isolation"
+    },
+    {
+      "name": "Assisted Pull-Up Machine",
+      "primary_muscle": "Back",
+      "secondary_muscles": [
+        "Biceps",
+        "Rear Deltoids"
+      ],
+      "equipment": "Machine",
+      "movement_type": "Compound"
+    },
+    {
+      "name": "Pull-Ups",
+      "primary_muscle": "Back",
+      "secondary_muscles": [
+        "Biceps",
+        "Rear Deltoids",
+        "Core"
+      ],
+      "equipment": "Bodyweight",
+      "movement_type": "Compound"
+    },
+    {
+      "name": "Chin-Ups",
+      "primary_muscle": "Back",
+      "secondary_muscles": [
+        "Biceps",
+        "Rear Deltoids",
+        "Core"
+      ],
+      "equipment": "Bodyweight",
+      "movement_type": "Compound"
+    },
+    {
+      "name": "Inverted Rows",
+      "primary_muscle": "Back",
+      "secondary_muscles": [
+        "Biceps",
+        "Rear Deltoids",
+        "Core"
+      ],
+      "equipment": "Bodyweight",
+      "movement_type": "Compound"
+    },
+    {
+      "name": "Hyperextensions",
+      "primary_muscle": "Back",
+      "secondary_muscles": [
+        "Glutes",
+        "Hamstrings"
+      ],
+      "equipment": "Bodyweight",
+      "movement_type": "Compound"
+    },
+    {
+      "name": "Overhead Barbell Press",
+      "primary_muscle": "Shoulders",
+      "secondary_muscles": [
+        "Triceps",
+        "Upper Chest",
+        "Core"
+      ],
+      "equipment": "Barbell",
+      "movement_type": "Compound"
+    },
+    {
+      "name": "Seated Dumbbell Press",
+      "primary_muscle": "Shoulders",
+      "secondary_muscles": [
+        "Triceps",
+        "Upper Chest"
+      ],
+      "equipment": "Dumbbell",
+      "movement_type": "Compound"
+    },
+    {
+      "name": "Dumbbell Lateral Raise",
+      "primary_muscle": "Shoulders",
+      "secondary_muscles": [
+        "Traps"
+      ],
+      "equipment": "Dumbbell",
+      "movement_type": "Isolation"
+    },
+    {
+      "name": "Dumbbell Front Raise",
+      "primary_muscle": "Shoulders",
+      "secondary_muscles": [
+        "Upper Chest"
+      ],
+      "equipment": "Dumbbell",
+      "movement_type": "Isolation"
+    },
+    {
+      "name": "Dumbbell Rear Delt Fly",
+      "primary_muscle": "Shoulders",
+      "secondary_muscles": [
+        "Rhomboids",
+        "Traps"
+      ],
+      "equipment": "Dumbbell",
+      "movement_type": "Isolation"
+    },
+    {
+      "name": "Cable Lateral Raise",
+      "primary_muscle": "Shoulders",
+      "secondary_muscles": [
+        "Traps"
+      ],
+      "equipment": "Cable",
+      "movement_type": "Isolation"
+    },
+    {
+      "name": "Face Pulls",
+      "primary_muscle": "Shoulders",
+      "secondary_muscles": [
+        "Traps",
+        "Rhomboids",
+        "Rotator Cuff"
+      ],
+      "equipment": "Cable",
+      "movement_type": "Compound"
+    },
+    {
+      "name": "Machine Shoulder Press",
+      "primary_muscle": "Shoulders",
+      "secondary_muscles": [
+        "Triceps"
+      ],
+      "equipment": "Machine",
+      "movement_type": "Compound"
+    },
+    {
+      "name": "Reverse Pec Deck",
+      "primary_muscle": "Shoulders",
+      "secondary_muscles": [
+        "Rhomboids",
+        "Traps"
+      ],
+      "equipment": "Machine",
+      "movement_type": "Isolation"
+    },
+    {
+      "name": "Pike Push-Ups",
+      "primary_muscle": "Shoulders",
+      "secondary_muscles": [
+        "Triceps",
+        "Upper Chest",
+        "Core"
+      ],
+      "equipment": "Bodyweight",
+      "movement_type": "Compound"
+    },
+    {
+      "name": "Handstand Push-Ups",
+      "primary_muscle": "Shoulders",
+      "secondary_muscles": [
+        "Triceps",
+        "Traps",
+        "Core"
+      ],
+      "equipment": "Bodyweight",
+      "movement_type": "Compound"
+    },
+    {
+      "name": "Barbell Back Squat",
+      "primary_muscle": "Quads",
+      "secondary_muscles": [
+        "Glutes",
+        "Hamstrings",
+        "Core",
+        "Lower Back"
+      ],
+      "equipment": "Barbell",
+      "movement_type": "Compound"
+    },
+    {
+      "name": "Barbell Front Squat",
+      "primary_muscle": "Quads",
+      "secondary_muscles": [
+        "Glutes",
+        "Core",
+        "Upper Back"
+      ],
+      "equipment": "Barbell",
+      "movement_type": "Compound"
+    },
+    {
+      "name": "Bulgarian Split Squat",
+      "primary_muscle": "Quads",
+      "secondary_muscles": [
+        "Glutes",
+        "Hamstrings",
+        "Core"
+      ],
+      "equipment": "Dumbbell",
+      "movement_type": "Compound"
+    },
+    {
+      "name": "Dumbbell Lunges",
+      "primary_muscle": "Quads",
+      "secondary_muscles": [
+        "Glutes",
+        "Hamstrings",
+        "Calves"
+      ],
+      "equipment": "Dumbbell",
+      "movement_type": "Compound"
+    },
+    {
+      "name": "Goblet Squat",
+      "primary_muscle": "Quads",
+      "secondary_muscles": [
+        "Glutes",
+        "Core"
+      ],
+      "equipment": "Dumbbell",
+      "movement_type": "Compound"
+    },
+    {
+      "name": "Leg Press",
+      "primary_muscle": "Quads",
+      "secondary_muscles": [
+        "Glutes",
+        "Hamstrings"
+      ],
+      "equipment": "Machine",
+      "movement_type": "Compound"
+    },
+    {
+      "name": "Leg Extension",
+      "primary_muscle": "Quads",
+      "secondary_muscles": [],
+      "equipment": "Machine",
+      "movement_type": "Isolation"
+    },
+    {
+      "name": "Hack Squat",
+      "primary_muscle": "Quads",
+      "secondary_muscles": [
+        "Glutes",
+        "Hamstrings"
+      ],
+      "equipment": "Machine",
+      "movement_type": "Compound"
+    },
+    {
+      "name": "Cable Pull-Through",
+      "primary_muscle": "Glutes",
+      "secondary_muscles": [
+        "Hamstrings",
+        "Lower Back"
+      ],
+      "equipment": "Cable",
+      "movement_type": "Compound"
+    },
+    {
+      "name": "Bodyweight Squats",
+      "primary_muscle": "Quads",
+      "secondary_muscles": [
+        "Glutes",
+        "Hamstrings"
+      ],
+      "equipment": "Bodyweight",
+      "movement_type": "Compound"
+    },
+    {
+      "name": "Walking Lunges",
+      "primary_muscle": "Quads",
+      "secondary_muscles": [
+        "Glutes",
+        "Hamstrings",
+        "Calves"
+      ],
+      "equipment": "Bodyweight",
+      "movement_type": "Compound"
+    },
+    {
+      "name": "Step-Ups",
+      "primary_muscle": "Quads",
+      "secondary_muscles": [
+        "Glutes",
+        "Hamstrings"
+      ],
+      "equipment": "Bodyweight",
+      "movement_type": "Compound"
+    },
+    {
+      "name": "Romanian Deadlift (RDL)",
+      "primary_muscle": "Hamstrings",
+      "secondary_muscles": [
+        "Glutes",
+        "Lower Back",
+        "Forearms"
+      ],
+      "equipment": "Barbell",
+      "movement_type": "Compound"
+    },
+    {
+      "name": "Stiff-Legged Deadlift",
+      "primary_muscle": "Hamstrings",
+      "secondary_muscles": [
+        "Glutes",
+        "Lower Back"
+      ],
+      "equipment": "Barbell",
+      "movement_type": "Compound"
+    },
+    {
+      "name": "Standing Dumbbell Calf Raise",
+      "primary_muscle": "Calves",
+      "secondary_muscles": [],
+      "equipment": "Dumbbell",
+      "movement_type": "Isolation"
+    },
+    {
+      "name": "Lying Leg Curl",
+      "primary_muscle": "Hamstrings",
+      "secondary_muscles": [
+        "Calves"
+      ],
+      "equipment": "Machine",
+      "movement_type": "Isolation"
+    },
+    {
+      "name": "Seated Leg Curl",
+      "primary_muscle": "Hamstrings",
+      "secondary_muscles": [
+        "Calves"
+      ],
+      "equipment": "Machine",
+      "movement_type": "Isolation"
+    },
+    {
+      "name": "Standing Calf Raise Machine",
+      "primary_muscle": "Calves",
+      "secondary_muscles": [],
+      "equipment": "Machine",
+      "movement_type": "Isolation"
+    },
+    {
+      "name": "Seated Calf Raise",
+      "primary_muscle": "Calves",
+      "secondary_muscles": [],
+      "equipment": "Machine",
+      "movement_type": "Isolation"
+    },
+    {
+      "name": "Glute-Ham Raise",
+      "primary_muscle": "Hamstrings",
+      "secondary_muscles": [
+        "Glutes",
+        "Calves",
+        "Lower Back"
+      ],
+      "equipment": "Bodyweight",
+      "movement_type": "Compound"
+    },
+    {
+      "name": "Nordic Hamstring Curl",
+      "primary_muscle": "Hamstrings",
+      "secondary_muscles": [
+        "Glutes",
+        "Calves"
+      ],
+      "equipment": "Bodyweight",
+      "movement_type": "Isolation"
+    },
+    {
+      "name": "Single-Leg Calf Raise",
+      "primary_muscle": "Calves",
+      "secondary_muscles": [],
+      "equipment": "Bodyweight",
+      "movement_type": "Isolation"
+    },
+    {
+      "name": "Barbell Curl",
+      "primary_muscle": "Biceps",
+      "secondary_muscles": [
+        "Forearms"
+      ],
+      "equipment": "Barbell",
+      "movement_type": "Isolation"
+    },
+    {
+      "name": "Incline Dumbbell Curl",
+      "primary_muscle": "Biceps",
+      "secondary_muscles": [
+        "Forearms"
+      ],
+      "equipment": "Dumbbell",
+      "movement_type": "Isolation"
+    },
+    {
+      "name": "Hammer Curl",
+      "primary_muscle": "Biceps",
+      "secondary_muscles": [
+        "Brachialis",
+        "Forearms"
+      ],
+      "equipment": "Dumbbell",
+      "movement_type": "Isolation"
+    },
+    {
+      "name": "Skull Crushers",
+      "primary_muscle": "Triceps",
+      "secondary_muscles": [],
+      "equipment": "Barbell",
+      "movement_type": "Isolation"
+    },
+    {
+      "name": "Overhead Dumbbell Tricep Extension",
+      "primary_muscle": "Triceps",
+      "secondary_muscles": [],
+      "equipment": "Dumbbell",
+      "movement_type": "Isolation"
+    },
+    {
+      "name": "Cable Bicep Curl",
+      "primary_muscle": "Biceps",
+      "secondary_muscles": [
+        "Forearms"
+      ],
+      "equipment": "Cable",
+      "movement_type": "Isolation"
+    },
+    {
+      "name": "Preacher Curl Machine",
+      "primary_muscle": "Biceps",
+      "secondary_muscles": [
+        "Forearms"
+      ],
+      "equipment": "Machine",
+      "movement_type": "Isolation"
+    },
+    {
+      "name": "Cable Tricep Pushdown",
+      "primary_muscle": "Triceps",
+      "secondary_muscles": [],
+      "equipment": "Cable",
+      "movement_type": "Isolation"
+    },
+    {
+      "name": "Rope Overhead Tricep Extension",
+      "primary_muscle": "Triceps",
+      "secondary_muscles": [],
+      "equipment": "Cable",
+      "movement_type": "Isolation"
+    },
+    {
+      "name": "Close-Grip Push-Ups",
+      "primary_muscle": "Triceps",
+      "secondary_muscles": [
+        "Chest",
+        "Anterior Deltoids"
+      ],
+      "equipment": "Bodyweight",
+      "movement_type": "Compound"
+    },
+    {
+      "name": "Bench Dips",
+      "primary_muscle": "Triceps",
+      "secondary_muscles": [
+        "Chest",
+        "Anterior Deltoids"
+      ],
+      "equipment": "Bodyweight",
+      "movement_type": "Compound"
+    },
+    {
+      "name": "Weighted Russian Twist",
+      "primary_muscle": "Core",
+      "secondary_muscles": [
+        "Obliques",
+        "Hip Flexors"
+      ],
+      "equipment": "Dumbbell",
+      "movement_type": "Isolation"
+    },
+    {
+      "name": "Dumbbell Side Bend",
+      "primary_muscle": "Core",
+      "secondary_muscles": [
+        "Obliques"
+      ],
+      "equipment": "Dumbbell",
+      "movement_type": "Isolation"
+    },
+    {
+      "name": "Barbell Ab Rollout",
+      "primary_muscle": "Core",
+      "secondary_muscles": [
+        "Shoulders",
+        "Lats"
+      ],
+      "equipment": "Barbell",
+      "movement_type": "Compound"
+    },
+    {
+      "name": "Cable Woodchopper",
+      "primary_muscle": "Core",
+      "secondary_muscles": [
+        "Obliques",
+        "Shoulders"
+      ],
+      "equipment": "Cable",
+      "movement_type": "Compound"
+    },
+    {
+      "name": "Ab Crunch Machine",
+      "primary_muscle": "Core",
+      "secondary_muscles": [],
+      "equipment": "Machine",
+      "movement_type": "Isolation"
+    },
+    {
+      "name": "Hanging Leg Raise",
+      "primary_muscle": "Core",
+      "secondary_muscles": [
+        "Hip Flexors",
+        "Forearms"
+      ],
+      "equipment": "Bodyweight",
+      "movement_type": "Compound"
+    },
+    {
+      "name": "Plank",
+      "primary_muscle": "Core",
+      "secondary_muscles": [
+        "Shoulders",
+        "Glutes"
+      ],
+      "equipment": "Bodyweight",
+      "movement_type": "Isolation"
+    },
+    {
+      "name": "Side Plank",
+      "primary_muscle": "Core",
+      "secondary_muscles": [
+        "Obliques",
+        "Glutes",
+        "Shoulders"
+      ],
+      "equipment": "Bodyweight",
+      "movement_type": "Isolation"
+    },
+    {
+      "name": "Bicycle Crunches",
+      "primary_muscle": "Core",
+      "secondary_muscles": [
+        "Obliques",
+        "Hip Flexors"
+      ],
+      "equipment": "Bodyweight",
+      "movement_type": "Isolation"
+    },
+    {
+      "name": "Mountain Climbers",
+      "primary_muscle": "Core",
+      "secondary_muscles": [
+        "Shoulders",
+        "Hip Flexors",
+        "Quads"
+      ],
+      "equipment": "Bodyweight",
+      "movement_type": "Compound"
+    },
+    {
+      "name": "Ab Wheel Rollout",
+      "primary_muscle": "Core",
+      "secondary_muscles": [
+        "Shoulders",
+        "Lats"
+      ],
+      "equipment": "Bodyweight",
+      "movement_type": "Compound"
+    }
+  ]
+}
