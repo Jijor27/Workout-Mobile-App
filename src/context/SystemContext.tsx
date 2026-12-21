@@ -21,7 +21,11 @@ import {
   getXpForNextLevel,
   RANK_META,
 } from '../data/questEngine';
-import { AdaptedDatasetExercise } from '../data/exerciseDatasetAdapter';
+import {
+  AdaptedDatasetExercise,
+  filterPoolByMode,
+  getHomeFilterMode,
+} from '../data/exerciseDatasetAdapter';
 import {
   applyDungeonToRecovery,
   createInitialMuscleRecovery,
@@ -144,6 +148,49 @@ function migrateDailyTasks(rawTasks: DailyQuestTask[] | undefined, today: string
   });
 }
 
+function isQuestPlanValidForCalibration(
+  plan: SystemAriseState['questPlan'],
+  calibration: PlayerCalibration
+): boolean {
+  if (!plan || !Array.isArray(plan.days) || plan.days.length === 0) return false;
+  if (plan.days.length !== calibration.daysPerWeek) return false;
+  if (
+    plan.calibrationSnapshot?.environment !== calibration.environment ||
+    plan.calibrationSnapshot?.interest !== calibration.interest ||
+    plan.calibrationSnapshot?.durationMin !== calibration.durationMin
+  ) {
+    return false;
+  }
+
+  const prevMode = plan.calibrationSnapshot
+    ? getHomeFilterMode(plan.calibrationSnapshot)
+    : 'gym_all';
+  const curMode = getHomeFilterMode(calibration);
+  if (prevMode !== curMode) return false;
+
+  const allowedIds = new Set(filterPoolByMode(curMode).map((e) => e.id));
+  for (const day of plan.days) {
+    if (!day.exercises.length) return false;
+    for (const ex of day.exercises) {
+      if (!ex.datasetEquipment || !allowedIds.has(ex.id)) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
+function isActiveDungeonValidForCalibration(
+  dungeon: ActiveDungeon | null,
+  calibration: PlayerCalibration
+): boolean {
+  if (!dungeon) return true;
+  const curMode = getHomeFilterMode(calibration);
+  if (curMode === 'gym_all') return true;
+  const allowedIds = new Set(filterPoolByMode(curMode).map((e) => e.id));
+  return dungeon.exercises.every((ex) => allowedIds.has(ex.id));
+}
+
 function loadPersistedState(): SystemAriseState {
   if (typeof window === 'undefined') return createInitialState();
   const defaults = createInitialState();
@@ -183,15 +230,25 @@ function loadPersistedState(): SystemAriseState {
       parsed.muscleRecovery ?? defaults.muscleRecovery
     );
 
-    const needsPlanUpgrade = !parsed.questPlan?.days?.[0]?.exercises?.[0]?.datasetEquipment;
-    const upgradedPlan =
-      needsPlanUpgrade && parsed.calibration
-        ? generateQuestPlan(parsed.calibration)
-        : parsed.questPlan ?? defaults.questPlan;
+    const parsedCalibration = parsed.calibration ?? defaults.calibration;
+    const upgradedPlan = isQuestPlanValidForCalibration(
+      parsed.questPlan ?? null,
+      parsedCalibration
+    )
+      ? (parsed.questPlan as SystemAriseState['questPlan'])
+      : generateQuestPlan(parsedCalibration);
+
+    const validDungeon = isActiveDungeonValidForCalibration(
+      parsed.activeDungeon ?? null,
+      parsedCalibration
+    )
+      ? (parsed.activeDungeon ?? null)
+      : null;
 
     return {
       ...defaults,
       ...parsed,
+      activeDungeon: validDungeon,
       questPlan: upgradedPlan,
       auth: {
         ...defaults.auth,
@@ -399,20 +456,37 @@ export function SystemProvider({ children }: { children: ReactNode }) {
         ...prev.calibration,
         ...patch,
       };
-      // Automatically keep Quest Plan synced once calibrated
-      const shouldRegeneratePlan =
-        Boolean(nextCal.calibratedAt) &&
-        (patch.daysPerWeek !== undefined ||
-          patch.durationMin !== undefined ||
-          patch.environment !== undefined ||
-          patch.homeGear !== undefined ||
-          patch.interest !== undefined);
+      const equipmentOrSplitChanged =
+        patch.daysPerWeek !== undefined ||
+        patch.durationMin !== undefined ||
+        patch.environment !== undefined ||
+        patch.homeGear !== undefined ||
+        patch.interest !== undefined;
 
-      return {
+      const nextPlan = equipmentOrSplitChanged
+        ? generateQuestPlan(nextCal)
+        : prev.questPlan;
+
+      const nextDungeon =
+        equipmentOrSplitChanged &&
+        !isActiveDungeonValidForCalibration(prev.activeDungeon, nextCal)
+          ? null
+          : prev.activeDungeon;
+
+      const nextState: SystemAriseState = {
         ...prev,
         calibration: nextCal,
-        questPlan: shouldRegeneratePlan ? generateQuestPlan(nextCal) : prev.questPlan,
+        questPlan: nextPlan,
+        activeDungeon: nextDungeon,
       };
+
+      try {
+        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(nextState));
+      } catch {
+        // Ignore storage quota issues
+      }
+
+      return nextState;
     });
   }, []);
 
@@ -1107,9 +1181,24 @@ export function SystemProvider({ children }: { children: ReactNode }) {
         const defaults = createInitialState();
         const safeTheme: ThemeId = candidate.hunter.theme ?? 'cyan';
         const today = getTodayDateKey();
+        const restoredCal = candidate.calibration ?? defaults.calibration;
+        const restoredPlan = isQuestPlanValidForCalibration(
+          candidate.questPlan ?? null,
+          restoredCal
+        )
+          ? candidate.questPlan
+          : generateQuestPlan(restoredCal);
+
         const restored: SystemAriseState = {
           ...defaults,
           ...candidate,
+          questPlan: restoredPlan,
+          activeDungeon: isActiveDungeonValidForCalibration(
+            candidate.activeDungeon ?? null,
+            restoredCal
+          )
+            ? candidate.activeDungeon ?? null
+            : null,
           auth: {
             ...defaults.auth,
             ...candidate.auth,

@@ -4,6 +4,7 @@ import { BookOpen, Building2, Home, Info, Play, Swords } from 'lucide-react';
 import {
   DATASET_COUNTS,
   findDatasetExerciseByIdOrName,
+  getHomeFilterMode,
   resolveDemoMediaForDatasetExercise,
 } from '../../data/exerciseDatasetAdapter';
 import { ExerciseMediaMeta, getExerciseMedia } from '../../data/exerciseMedia';
@@ -32,7 +33,7 @@ export function QuestEngineScreen() {
 
   const activeDay = days.find((d) => d.dayNumber === selectedDayNum) ?? days[0];
   const isHome = state.calibration.environment === 'home';
-  const hasDumbbells = state.calibration.homeGear.includes('dumbbells');
+  const activeMode = getHomeFilterMode(state.calibration);
 
   function openDemo(ex: QuestExerciseTemplate) {
     feedbackEngine.playSelect();
@@ -111,20 +112,34 @@ export function QuestEngineScreen() {
 
         {/* Sub-toggle when HOME WORKOUT is active */}
         {isHome && (
-          <div className="grid grid-cols-2 gap-2">
+          <div className="grid grid-cols-3 gap-2">
             <button
               type="button"
               onClick={() => {
                 feedbackEngine.playSelect();
                 updateCalibration({ homeGear: ['bodyweight'] });
               }}
-              className={`min-h-[48px] px-3 rounded-xl border font-mono text-[11px] font-bold transition-all ${
-                !hasDumbbells
+              className={`min-h-[48px] px-2 rounded-xl border font-mono text-[10px] font-bold transition-all ${
+                activeMode === 'no_equipment'
                   ? 'border-[#00F0FF] bg-[#00F0FF]/14 text-white'
                   : 'border-white/10 bg-[#0B1120]/90 text-slate-400 hover:text-white'
               }`}
             >
-              No Equipment (BW · {DATASET_COUNTS.bodyweightTotal})
+              BW Only ({DATASET_COUNTS.bodyweightTotal})
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                feedbackEngine.playSelect();
+                updateCalibration({ homeGear: ['dumbbells'] });
+              }}
+              className={`min-h-[48px] px-2 rounded-xl border font-mono text-[10px] font-bold transition-all ${
+                activeMode === 'dumbbell_only'
+                  ? 'border-[#00F0FF] bg-[#00F0FF]/14 text-white'
+                  : 'border-white/10 bg-[#0B1120]/90 text-slate-400 hover:text-white'
+              }`}
+            >
+              Dumbbell Only ({DATASET_COUNTS.dumbbellTotal})
             </button>
             <button
               type="button"
@@ -132,13 +147,13 @@ export function QuestEngineScreen() {
                 feedbackEngine.playSelect();
                 updateCalibration({ homeGear: ['bodyweight', 'dumbbells'] });
               }}
-              className={`min-h-[48px] px-3 rounded-xl border font-mono text-[11px] font-bold transition-all ${
-                hasDumbbells
+              className={`min-h-[48px] px-2 rounded-xl border font-mono text-[10px] font-bold transition-all ${
+                activeMode === 'home_gear'
                   ? 'border-[#00F0FF] bg-[#00F0FF]/14 text-white'
                   : 'border-white/10 bg-[#0B1120]/90 text-slate-400 hover:text-white'
               }`}
             >
-              Home Gear (BW+DB · {DATASET_COUNTS.homeTotal})
+              BW + DB ({DATASET_COUNTS.homeTotal})
             </button>
           </div>
         )}

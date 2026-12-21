@@ -1,6 +1,9 @@
 import { Building2, Dumbbell, Flame, Home, Shield, Target } from 'lucide-react';
 import { motion } from 'framer-motion';
-import { DATASET_COUNTS } from '../../data/exerciseDatasetAdapter';
+import {
+  DATASET_COUNTS,
+  getHomeFilterMode,
+} from '../../data/exerciseDatasetAdapter';
 import { useSystem } from '../../context/SystemContext';
 import { TrainingInterest } from '../../types/system';
 import { feedbackEngine } from '../../utils/feedback';
@@ -35,7 +38,7 @@ const INTEREST_CARDS: Array<{
 export function OnboardingStep1Screen() {
   const { state, updateCalibration, completeOnboardingStep1 } = useSystem();
   const cal = state.calibration;
-  const hasDumbbells = cal.homeGear.includes('dumbbells');
+  const activeMode = getHomeFilterMode(cal);
 
   return (
     <motion.div
@@ -128,21 +131,21 @@ export function OnboardingStep1Screen() {
           </button>
         </div>
 
-        {/* Home Mode Sub-Selector: No Equipment (23 BW) vs Home Gear (40 BW + DB) */}
+        {/* Strict Home Mode Allowlist: No Equipment (23 BW), Dumbbell Only (17 DB), BW + Dumbbells (40) */}
         {cal.environment === 'home' && (
           <div className="pt-3 border-t border-white/10 space-y-2.5">
             <div className="font-mono text-[10px] tracking-[0.16em] text-slate-400 uppercase">
-              HOME EQUIPMENT POOL
+              HOME EQUIPMENT FILTER (STRICT)
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div className="space-y-2">
               <button
                 type="button"
                 onClick={() => {
                   feedbackEngine.playSelect();
                   updateCalibration({ homeGear: ['bodyweight'] });
                 }}
-                className={`min-h-[54px] px-3.5 py-2.5 rounded-xl border text-left transition-all flex items-center justify-between gap-2 ${
-                  !hasDumbbells
+                className={`w-full min-h-[52px] px-3.5 py-2.5 rounded-xl border text-left transition-all flex items-center justify-between gap-2 ${
+                  activeMode === 'no_equipment'
                     ? 'border-[#00F0FF] bg-[#00F0FF]/15 text-white shadow-[0_0_16px_rgba(0,240,255,0.18)]'
                     : 'border-white/10 bg-black/40 text-slate-400 hover:text-white'
                 }`}
@@ -150,11 +153,34 @@ export function OnboardingStep1Screen() {
                 <div>
                   <div className="font-display text-xs font-bold">No Equipment (BW)</div>
                   <div className="font-mono text-[10px] opacity-80">
-                    {DATASET_COUNTS.bodyweightTotal} Bodyweight exercises
+                    Strict Bodyweight allowlist only
                   </div>
                 </div>
-                <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-[#00F0FF]/15 text-[#00F0FF]">
-                  {DATASET_COUNTS.bodyweightTotal}
+                <span className="font-mono text-[10px] font-bold px-2.5 py-1 rounded bg-[#00F0FF]/15 text-[#00F0FF]">
+                  {DATASET_COUNTS.bodyweightTotal} BW
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  feedbackEngine.playSelect();
+                  updateCalibration({ homeGear: ['dumbbells'] });
+                }}
+                className={`w-full min-h-[52px] px-3.5 py-2.5 rounded-xl border text-left transition-all flex items-center justify-between gap-2 ${
+                  activeMode === 'dumbbell_only'
+                    ? 'border-[#00F0FF] bg-[#00F0FF]/15 text-white shadow-[0_0_16px_rgba(0,240,255,0.18)]'
+                    : 'border-white/10 bg-black/40 text-slate-400 hover:text-white'
+                }`}
+              >
+                <div>
+                  <div className="font-display text-xs font-bold">Dumbbell Only</div>
+                  <div className="font-mono text-[10px] opacity-80">
+                    Strict Dumbbell-only movements
+                  </div>
+                </div>
+                <span className="font-mono text-[10px] font-bold px-2.5 py-1 rounded bg-[#00F0FF]/15 text-[#00F0FF]">
+                  {DATASET_COUNTS.dumbbellTotal} DB
                 </span>
               </button>
 
@@ -164,22 +190,22 @@ export function OnboardingStep1Screen() {
                   feedbackEngine.playSelect();
                   updateCalibration({ homeGear: ['bodyweight', 'dumbbells'] });
                 }}
-                className={`min-h-[54px] px-3.5 py-2.5 rounded-xl border text-left transition-all flex items-center justify-between gap-2 ${
-                  hasDumbbells
+                className={`w-full min-h-[52px] px-3.5 py-2.5 rounded-xl border text-left transition-all flex items-center justify-between gap-2 ${
+                  activeMode === 'home_gear'
                     ? 'border-[#00F0FF] bg-[#00F0FF]/15 text-white shadow-[0_0_16px_rgba(0,240,255,0.18)]'
                     : 'border-white/10 bg-black/40 text-slate-400 hover:text-white'
                 }`}
               >
                 <div>
                   <div className="font-display text-xs font-bold">
-                    Home Gear (BW + Dumbbells)
+                    BW + Dumbbells
                   </div>
                   <div className="font-mono text-[10px] opacity-80">
-                    {DATASET_COUNTS.homeTotal} Home exercises
+                    Full Home hybrid library
                   </div>
                 </div>
-                <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-[#00F0FF]/15 text-[#00F0FF]">
-                  {DATASET_COUNTS.homeTotal}
+                <span className="font-mono text-[10px] font-bold px-2.5 py-1 rounded bg-[#00F0FF]/15 text-[#00F0FF]">
+                  {DATASET_COUNTS.homeTotal} HOME
                 </span>
               </button>
             </div>

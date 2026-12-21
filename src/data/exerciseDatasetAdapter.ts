@@ -18,7 +18,11 @@ interface RawDatasetItem {
   movement_type: string;
 }
 
-export type HomeFilterMode = 'no_equipment' | 'home_gear' | 'gym_all';
+export type HomeFilterMode =
+  | 'no_equipment'
+  | 'dumbbell_only'
+  | 'home_gear'
+  | 'gym_all';
 
 export interface AdaptedDatasetExercise {
   id: string;
@@ -279,7 +283,10 @@ export function findDatasetExerciseByIdOrName(
 
 export function getHomeFilterMode(calibration: PlayerCalibration): HomeFilterMode {
   if (calibration.environment === 'gym') return 'gym_all';
-  if (calibration.homeGear.includes('dumbbells')) return 'home_gear';
+  const hasDumbbells = calibration.homeGear.includes('dumbbells');
+  const hasBodyweight = calibration.homeGear.includes('bodyweight');
+  if (hasDumbbells && !hasBodyweight) return 'dumbbell_only';
+  if (hasDumbbells) return 'home_gear';
   return 'no_equipment';
 }
 
@@ -287,8 +294,13 @@ export function filterPoolByMode(mode: HomeFilterMode): AdaptedDatasetExercise[]
   if (mode === 'no_equipment') {
     return DATASET_EXERCISES.filter((e) => e.equipment === 'Bodyweight');
   }
+  if (mode === 'dumbbell_only') {
+    return DATASET_EXERCISES.filter((e) => e.equipment === 'Dumbbell');
+  }
   if (mode === 'home_gear') {
-    return DATASET_EXERCISES.filter((e) => e.isHomeCompatible);
+    return DATASET_EXERCISES.filter(
+      (e) => e.equipment === 'Bodyweight' || e.equipment === 'Dumbbell'
+    );
   }
   return DATASET_EXERCISES;
 }
@@ -483,6 +495,8 @@ export function filterAndSortArchiveExercises(params: {
   search?: string;
   muscle?: 'All' | DatasetMuscleGroup;
   equipment?: 'All' | DatasetEquipment;
+  activeMode?: HomeFilterMode;
+  includeGymExercises?: boolean;
 }): {
   direct: AdaptedDatasetExercise[];
   secondaryFallbacks: AdaptedDatasetExercise[];
@@ -490,6 +504,10 @@ export function filterAndSortArchiveExercises(params: {
   const q = (params.search ?? '').trim().toLowerCase();
   const muscle = params.muscle ?? 'All';
   const equipment = params.equipment ?? 'All';
+  const includeGym = params.includeGymExercises ?? true;
+  const activeMode = params.activeMode ?? 'gym_all';
+
+  const basePool = includeGym ? DATASET_EXERCISES : filterPoolByMode(activeMode);
 
   const matchesSearch = (ex: AdaptedDatasetExercise) =>
     !q ||
@@ -499,7 +517,7 @@ export function filterAndSortArchiveExercises(params: {
     ex.secondary_muscles.some((s) => s.toLowerCase().includes(q));
 
   const direct = sortHomeCompatibleFirst(
-    DATASET_EXERCISES.filter((ex) => {
+    basePool.filter((ex) => {
       if (muscle !== 'All' && ex.primary_muscle !== muscle) return false;
       if (equipment !== 'All' && ex.equipment !== equipment) return false;
       return matchesSearch(ex);
@@ -509,10 +527,12 @@ export function filterAndSortArchiveExercises(params: {
   let secondaryFallbacks: AdaptedDatasetExercise[] = [];
   if (muscle !== 'All' && direct.length === 0) {
     const mode: HomeFilterMode =
-      equipment === 'Bodyweight'
+      !includeGym && activeMode !== 'gym_all'
+        ? activeMode
+        : equipment === 'Bodyweight'
         ? 'no_equipment'
         : equipment === 'Dumbbell'
-        ? 'home_gear'
+        ? 'dumbbell_only'
         : 'gym_all';
 
     secondaryFallbacks = sortHomeCompatibleFirst(
@@ -530,13 +550,14 @@ export function filterAndSortArchiveExercises(params: {
 
 /**
  * Same-muscle alternatives for 1-tap mid-workout swapping in ActiveDungeonScreen.
- * Always prioritizes Home-compatible alternatives first.
+ * Strictly obeys active home equipment allowlist unless `includeGymExercises` is enabled.
  */
 export function getSameMuscleAlternatives(params: {
   currentNameOrId: string;
   primaryMuscle?: DatasetMuscleGroup;
   fallbackMuscleGroup?: MuscleGroup;
   preferredMode?: HomeFilterMode;
+  includeGymExercises?: boolean;
 }): Array<{ exercise: AdaptedDatasetExercise; isSecondaryFallback: boolean }> {
   const found = findDatasetExerciseByIdOrName(params.currentNameOrId);
   const targetDatasetMuscle: DatasetMuscleGroup =
@@ -547,23 +568,27 @@ export function getSameMuscleAlternatives(params: {
       : params.fallbackMuscleGroup ?? 'Chest');
 
   const mode = params.preferredMode ?? 'home_gear';
+  const includeGym = params.includeGymExercises ?? false;
+  const effectivePool = includeGym ? DATASET_EXERCISES : filterPoolByMode(mode);
 
-  // First pull direct same-muscle matches across the entire 80 DB, plus secondary BW fallback if Home mode
-  const directAll = DATASET_EXERCISES.filter(
-    (e) =>
-      e.primary_muscle === targetDatasetMuscle &&
-      e.id !== found?.id &&
-      e.name.toLowerCase() !== params.currentNameOrId.toLowerCase()
+  const isNotCurrent = (e: AdaptedDatasetExercise) =>
+    e.id !== found?.id &&
+    e.name.toLowerCase() !== params.currentNameOrId.toLowerCase();
+
+  // Direct same-muscle matches within effective pool
+  const directMatches = sortHomeCompatibleFirst(
+    effectivePool.filter(
+      (e) => e.primary_muscle === targetDatasetMuscle && isNotCurrent(e)
+    )
   );
 
-  const fallbackHome =
-    mode === 'no_equipment'
-      ? queryExercisesForMuscle(targetDatasetMuscle, 'no_equipment').filter(
-          (m) =>
-            m.isSecondaryFallback &&
-            m.exercise.id !== found?.id &&
-            m.exercise.name.toLowerCase() !== params.currentNameOrId.toLowerCase()
-        )
+  // Secondary-muscle fallbacks within effective pool (e.g. Dumbbell-only Hamstrings/Glutes -> Bulgarian Split Squat, Dumbbell Lunges; BW Biceps -> Chin-Ups, Inverted Rows)
+  const secondaryFallbackMatches =
+    directMatches.length === 0 || mode !== 'gym_all'
+      ? queryExercisesForMuscle(
+          targetDatasetMuscle,
+          includeGym ? 'gym_all' : mode
+        ).filter((m) => m.isSecondaryFallback && isNotCurrent(m.exercise))
       : [];
 
   const seen = new Set<string>();
@@ -572,30 +597,26 @@ export function getSameMuscleAlternatives(params: {
     isSecondaryFallback: boolean;
   }> = [];
 
-  for (const m of fallbackHome) {
-    if (!seen.has(m.exercise.id)) {
-      seen.add(m.exercise.id);
-      combined.push(m);
-    }
-  }
-
-  const sortedDirect = sortHomeCompatibleFirst(directAll);
-  for (const ex of sortedDirect) {
+  for (const ex of directMatches) {
     if (!seen.has(ex.id)) {
       seen.add(ex.id);
       combined.push({ exercise: ex, isSecondaryFallback: false });
     }
   }
 
-  // Final sort: Home-compatible first always; within Home, Bodyweight first when in no_equipment mode
+  for (const m of secondaryFallbackMatches) {
+    if (!seen.has(m.exercise.id)) {
+      seen.add(m.exercise.id);
+      combined.push(m);
+    }
+  }
+
   return combined.sort((a, b) => {
     if (a.exercise.isHomeCompatible !== b.exercise.isHomeCompatible) {
       return a.exercise.isHomeCompatible ? -1 : 1;
     }
-    if (mode === 'no_equipment') {
-      const aBw = a.exercise.equipment === 'Bodyweight' ? 0 : 1;
-      const bBw = b.exercise.equipment === 'Bodyweight' ? 0 : 1;
-      if (aBw !== bBw) return aBw - bBw;
+    if (a.isSecondaryFallback !== b.isSecondaryFallback) {
+      return a.isSecondaryFallback ? 1 : -1;
     }
     return 0;
   });

@@ -9,12 +9,14 @@ import {
   Sparkles,
   X,
 } from 'lucide-react';
+import { useSystem } from '../context/SystemContext';
 import {
   AdaptedDatasetExercise,
   DATASET_COUNTS,
   DATASET_EQUIPMENT_FILTERS,
   DATASET_MUSCLE_FILTERS,
   filterAndSortArchiveExercises,
+  getHomeFilterMode,
   resolveDemoMediaForDatasetExercise,
 } from '../data/exerciseDatasetAdapter';
 import { ExerciseMediaMeta } from '../data/exerciseMedia';
@@ -36,19 +38,40 @@ export function ExerciseArchiveModal({
   mode?: 'add' | 'swap';
   initialMuscle?: 'All' | DatasetMuscleGroup;
 }) {
+  const { state } = useSystem();
+  const activeMode = getHomeFilterMode(state.calibration);
+  const isHomeCalibrated = activeMode !== 'gym_all';
+
   const [query, setQuery] = useState('');
   const [muscleFilter, setMuscleFilter] = useState<'All' | DatasetMuscleGroup>(initialMuscle);
   const [equipmentFilter, setEquipmentFilter] = useState<'All' | DatasetEquipment>('All');
+  const [showAllGymExercises, setShowAllGymExercises] = useState(!isHomeCalibrated);
   const [selectedDemo, setSelectedDemo] = useState<{
     name: string;
     media: ExerciseMediaMeta;
   } | null>(null);
 
   useEffect(() => {
-    if (isOpen) {
-      setMuscleFilter(initialMuscle);
+    if (!isOpen) return;
+    setMuscleFilter(initialMuscle);
+    setShowAllGymExercises(!isHomeCalibrated);
+    if (activeMode === 'no_equipment') {
+      setEquipmentFilter('Bodyweight');
+    } else if (activeMode === 'dumbbell_only') {
+      setEquipmentFilter('Dumbbell');
+    } else {
+      setEquipmentFilter('All');
     }
-  }, [isOpen, initialMuscle]);
+  }, [isOpen, initialMuscle, activeMode, isHomeCalibrated]);
+
+  const visibleEquipmentChips = useMemo(() => {
+    if (!showAllGymExercises && isHomeCalibrated) {
+      return DATASET_EQUIPMENT_FILTERS.filter(
+        (eq) => eq === 'All' || eq === 'Bodyweight' || eq === 'Dumbbell'
+      );
+    }
+    return DATASET_EQUIPMENT_FILTERS;
+  }, [showAllGymExercises, isHomeCalibrated]);
 
   const { direct, secondaryFallbacks } = useMemo(
     () =>
@@ -56,11 +79,31 @@ export function ExerciseArchiveModal({
         search: query,
         muscle: muscleFilter,
         equipment: equipmentFilter,
+        activeMode,
+        includeGymExercises: showAllGymExercises || !isHomeCalibrated,
       }),
-    [query, muscleFilter, equipmentFilter]
+    [query, muscleFilter, equipmentFilter, activeMode, showAllGymExercises, isHomeCalibrated]
   );
 
   if (!isOpen) return null;
+
+  function handleToggleShowAllGym() {
+    feedbackEngine.playSelect();
+    const nextShowGym = !showAllGymExercises;
+    setShowAllGymExercises(nextShowGym);
+    if (!nextShowGym && isHomeCalibrated) {
+      if (activeMode === 'no_equipment') {
+        setEquipmentFilter('Bodyweight');
+      } else if (activeMode === 'dumbbell_only') {
+        setEquipmentFilter('Dumbbell');
+      } else if (
+        equipmentFilter !== 'Bodyweight' &&
+        equipmentFilter !== 'Dumbbell'
+      ) {
+        setEquipmentFilter('All');
+      }
+    }
+  }
 
   function renderRow(ex: AdaptedDatasetExercise, isFallback = false) {
     const media = resolveDemoMediaForDatasetExercise(ex);
@@ -127,7 +170,7 @@ export function ExerciseArchiveModal({
               ))}
               {isFallback && (
                 <span className="px-1.5 py-0.5 rounded bg-[#8A2BE2]/20 border border-[#8A2BE2]/40 font-mono text-[9px] text-[#D8B4FE]">
-                  Synergy Fallback
+                  Secondary Synergy
                 </span>
               )}
             </div>
@@ -179,7 +222,9 @@ export function ExerciseArchiveModal({
                 <SystemExclamationBadge variant="cyan" shape="square" />
                 <div className="min-w-0">
                   <div className="font-mono text-[10px] tracking-[0.2em] text-[#00F0FF] uppercase">
-                    {DATASET_COUNTS.total}-EXERCISE DB // {DATASET_COUNTS.homeTotal} HOME FIRST
+                    {showAllGymExercises
+                      ? `${DATASET_COUNTS.total}-EXERCISE DB // ALL`
+                      : `HOME ALLOWLIST // ${activeMode.replace('_', ' ').toUpperCase()}`}
                   </div>
                   <h2 className="font-display text-sm sm:text-base font-extrabold text-white truncate">
                     {mode === 'swap' ? 'SWAP MOVEMENT ARCHIVE' : 'EXERCISE ARCHIVE'}
@@ -199,6 +244,30 @@ export function ExerciseArchiveModal({
                 <X className="w-4 h-4" />
               </button>
             </div>
+
+            {/* Optional Toggle when user is in Home Mode */}
+            {isHomeCalibrated && (
+              <button
+                type="button"
+                onClick={handleToggleShowAllGym}
+                className={`w-full min-h-[44px] px-3.5 rounded-xl border flex items-center justify-between font-mono text-xs transition-all ${
+                  showAllGymExercises
+                    ? 'border-[#8A2BE2] bg-[#8A2BE2]/20 text-white'
+                    : 'border-cyan-500/25 bg-[#05070D]/80 text-slate-300'
+                }`}
+              >
+                <span>Show All Gym Exercises</span>
+                <span
+                  className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                    showAllGymExercises
+                      ? 'bg-[#8A2BE2] text-white'
+                      : 'bg-white/10 text-slate-400'
+                  }`}
+                >
+                  {showAllGymExercises ? 'ON (80)' : 'OFF (HOME ONLY)'}
+                </span>
+              </button>
+            )}
 
             {/* Search Input */}
             <div className="relative">
@@ -239,7 +308,7 @@ export function ExerciseArchiveModal({
 
               {/* Equipment Filter Pills */}
               <div className="flex gap-1.5 overflow-x-auto pb-1">
-                {DATASET_EQUIPMENT_FILTERS.map((eq) => {
+                {visibleEquipmentChips.map((eq) => {
                   const active = equipmentFilter === eq;
                   const isHomeEq = eq === 'Bodyweight' || eq === 'Dumbbell';
                   return (
@@ -267,8 +336,10 @@ export function ExerciseArchiveModal({
 
             {/* Count Banner */}
             <div className="flex items-center justify-between px-1 font-mono text-[10px] text-slate-400">
-              <span>SHOWING {direct.length} EXERCISES (HOME FIRST)</span>
-              <span>{DATASET_COUNTS.bodyweightTotal} BW · {DATASET_COUNTS.dumbbellTotal} DB</span>
+              <span>
+                SHOWING {direct.length} {showAllGymExercises ? 'EXERCISES' : 'HOME EXERCISES'}
+              </span>
+              <span>{equipmentFilter}</span>
             </div>
 
             {/* Scrollable Results List */}
@@ -278,8 +349,8 @@ export function ExerciseArchiveModal({
               {direct.length === 0 && secondaryFallbacks.length > 0 && (
                 <div className="space-y-2">
                   <div className="p-3 rounded-xl border border-[#8A2BE2]/40 bg-[#8A2BE2]/12 font-mono text-[11px] text-[#D8B4FE]">
-                    No direct {equipmentFilter} {muscleFilter} exercises in dataset — showing
-                    recommended secondary-muscle matches:
+                    No direct {equipmentFilter} {muscleFilter} exercises — showing
+                    secondary-muscle matches within your active pool:
                   </div>
                   {secondaryFallbacks.map((ex) => renderRow(ex, true))}
                 </div>

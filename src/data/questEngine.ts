@@ -98,12 +98,19 @@ export function getTodayDateKey(): string {
 export function computeScientificProtocol(calibration: PlayerCalibration): ScientificProtocol {
   const { daysPerWeek, durationMin, environment, interest, homeGear } = calibration;
 
-  const isNoEquipmentHome = environment === 'home' && !homeGear.includes('dumbbells');
+  const isDumbbellOnly =
+    environment === 'home' &&
+    homeGear.includes('dumbbells') &&
+    !homeGear.includes('bodyweight');
+  const isNoEquipmentHome =
+    environment === 'home' && !homeGear.includes('dumbbells');
   const envLabel =
     environment === 'home'
-      ? isNoEquipmentHome
+      ? isDumbbellOnly
+        ? 'dumbbell-only home'
+        : isNoEquipmentHome
         ? 'no-equipment home'
-        : 'home gear'
+        : 'bw + dumbbell home'
       : 'gym';
 
   const interestLabel =

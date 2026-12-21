@@ -55,6 +55,7 @@ export function ActiveDungeonScreen() {
 
   const [archiveMode, setArchiveMode] = useState<'closed' | 'add' | 'swap'>('closed');
   const [showSwapSheet, setShowSwapSheet] = useState(false);
+  const [showAllGymInSwap, setShowAllGymInSwap] = useState(false);
   const [showCueSheet, setShowCueSheet] = useState(false);
   const [demoModal, setDemoModal] = useState<{
     name: string;
@@ -98,8 +99,9 @@ export function ActiveDungeonScreen() {
       primaryMuscle: currentEx.primaryMuscleLabel,
       fallbackMuscleGroup: currentEx.primaryMuscles[0],
       preferredMode,
+      includeGymExercises: showAllGymInSwap || preferredMode === 'gym_all',
     });
-  }, [currentEx, preferredMode]);
+  }, [currentEx, preferredMode, showAllGymInSwap]);
 
   if (!dungeon) {
     const days = state.questPlan?.days ?? [];
@@ -312,6 +314,7 @@ export function ActiveDungeonScreen() {
                 type="button"
                 onClick={() => {
                   feedbackEngine.playSelect();
+                  setShowAllGymInSwap(false);
                   setShowSwapSheet(true);
                 }}
                 className="min-h-[48px] px-3 rounded-xl border border-[#8A2BE2]/50 bg-[#8A2BE2]/15 text-[#E9D5FF] inline-flex items-center justify-center gap-1.5 font-mono text-xs font-bold"
@@ -568,6 +571,26 @@ export function ActiveDungeonScreen() {
         title="1-Tap Movement Swap"
       >
         <div className="space-y-2.5">
+          {preferredMode !== 'gym_all' && (
+            <button
+              type="button"
+              onClick={() => {
+                feedbackEngine.playSelect();
+                setShowAllGymInSwap((v) => !v);
+              }}
+              className={`w-full min-h-[44px] px-3.5 rounded-xl border flex items-center justify-between font-mono text-xs ${
+                showAllGymInSwap
+                  ? 'border-[#8A2BE2] bg-[#8A2BE2]/20 text-white'
+                  : 'border-cyan-500/25 bg-black/40 text-slate-300'
+              }`}
+            >
+              <span>Show All Gym Exercises</span>
+              <span className="font-bold text-[10px]">
+                {showAllGymInSwap ? 'ON' : 'OFF'}
+              </span>
+            </button>
+          )}
+
           {sameMuscleAlternatives.slice(0, 8).map(({ exercise, isSecondaryFallback }) => (
             <button
               key={exercise.id}
